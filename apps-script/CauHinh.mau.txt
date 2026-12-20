@@ -1,0 +1,9 @@
+// Chép file này thành CauHinh.gs rồi điền giá trị của bạn. CauHinh.gs không commit.
+var CAU_HINH = {
+  PROJECT_ID: 'MA_DU_AN_FIREBASE',                              // dự án Firebase
+  SHEET_ID: 'MA_GOOGLE_SHEET',        // Sheet "Dashboard cá nhân"
+  OWNER_USER_ID: 'USER_ID_TRONG_SHEET',                                 // UserId của bạn trong Sheet
+  THU_MUC_BO_NHO: 'MA_THU_MUC_DRIVE',             // Drive: Bo nho/AppsScript
+  EMAIL_CHU: 'gmail-cua-ban@gmail.com',                             // Gmail được bấm "Xuất ngay", viết thường, giống firestore.rules
+  API_KEY: 'API_KEY_WEB_CUA_FIREBASE'               // apiKey trong public/js/config.js, không bí mật
+};

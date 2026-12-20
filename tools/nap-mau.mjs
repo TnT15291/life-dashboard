@@ -1,0 +1,64 @@
+// Nạp dữ liệu GIẢ vào bộ giả lập Firebase trên máy. Chạy qua npm run dev, không chạy tay.
+import { readFileSync } from 'node:fs';
+import { dongDayDu } from '../public/js/lenh.js';
+import { raNgay, congNgay, thuHai } from '../public/js/xuly.js';
+
+const may = process.env.FIRESTORE_EMULATOR_HOST;
+if (!may) { console.error('Chỉ chạy trong bộ giả lập: npm run dev'); process.exit(1); }
+const DU_AN = 'demo-dashboard', EMAIL_THU = 'chu@example.com';
+const goi = async (duong, method, body) => {
+  const r = await fetch('http://' + may + duong, { method, headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(duong + ' ' + r.status + ' ' + await r.text());
+};
+
+// Dùng đúng firestore.rules thật, chỉ đổi Gmail chủ app thành email giả.
+const luat = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/(email\.lower\(\) == )'[^']*'/, "$1'" + EMAIL_THU + "'");
+if (!luat.includes(EMAIL_THU)) throw new Error('Không tìm thấy dòng Gmail trong firestore.rules');
+await goi('/emulator/v1/projects/' + DU_AN + ':securityRules', 'PUT', { rules: { files: [{ name: 'firestore.rules', content: luat }] } });
+
+const nay = raNgay(new Date()), n = (k) => congNgay(nay, k), thang = nay.slice(0, 7), t2 = thuHai(nay);
+const thangTruoc = n(-Number(nay.slice(8))).slice(0, 7);
+const cv = (Ten, Nhom, DiaBan, han, them = {}) => ({ Ten, Nhom, DiaBan, HanChot: han === null ? '' : n(han), TrangThai: 'Chưa làm', SoLanHoan: 0, ...them });
+const MAU = {
+  CongViec: [
+    cv('Gửi số liệu tháng cho văn phòng', 'Báo cáo', '', -2, { SoLanHoan: 3 }),
+    cv('Gọi lại cho thôn Đông', 'Khảo sát', 'Xã A', -1, { SoLanHoan: 1 }),
+    cv('Viết báo cáo tuần', 'Báo cáo', '', 0, { Gio: '09:00' }),
+    cv('Họp giao ban', 'Báo cáo', '', 0, { Gio: '14:00' }),
+    cv('Sửa vòi nước bếp', 'Cá nhân', '', 0),
+    cv('Kiểm tra hồ sơ xã B', 'Khảo sát', 'Xã B', 1, { Gio: '08:30' }),
+    cv('Đặt lịch khám răng', 'Cá nhân', '', 1, { SoLanHoan: 2 }),
+    cv('Thu thập yêu cầu app đặt hàng', 'Dự án', '', 3, { TrangThai: 'Thu thập yêu cầu', GhiChu: 'Hỏi khách về cách tính công nợ' }),
+    cv('Đi xã C lấy mẫu phiếu', 'Khảo sát', 'Xã C', 3),
+    cv('Gặp tổ dân phố', 'Khảo sát', 'Xã A', 4),
+    cv('Tổng hợp phiếu khảo sát', 'Khảo sát', 'Xã A', 6),
+    cv('Soạn kế hoạch quý', 'Báo cáo', '', 8),
+    cv('Dựng bản thử app đặt hàng', 'Dự án', '', 12, { TrangThai: 'Đang làm' }),
+    cv('Dọn ổ đĩa ảnh cũ', 'Cá nhân', '', null),
+    cv('Nộp phiếu xã C', 'Khảo sát', 'Xã C', -3, { TrangThai: 'Xong', NgayXong: n(-3) }),
+    cv('Báo cáo tuần trước', 'Báo cáo', '', -7, { TrangThai: 'Xong', NgayXong: n(-6) }),
+    cv('Đóng tiền điện', 'Cá nhân', '', -5, { TrangThai: 'Xong', NgayXong: n(-5) })
+  ],
+  Viec: [['Tự động hóa báo cáo tuần', 'Báo cáo', 5, 4, 4, 3], ['Học Firestore cơ bản', 'Dự án', 4, 2, 4, 2], ['Sắp xếp lại hồ sơ khảo sát', 'Khảo sát', 4, 3, 3, 4], ['Viết blog kỹ thuật', 'Cá nhân', 3, 1, 4, 4], ['Đổi gói internet', 'Cá nhân', '', '', '', '']]
+    .map(([Ten, Nhom, AnhHuong, KhanCap, PhuHop, CongSuc]) => ({ Ten, Nhom, AnhHuong, KhanCap, PhuHop, CongSuc, Xong: false }))
+    .concat({ Ten: 'Lập danh bạ chung', Nhom: 'Khảo sát', AnhHuong: 4, KhanCap: 3, PhuHop: 4, CongSuc: 1, Xong: true }),
+  YTuong: [['App nhắc lịch tưới cây', 3, 2, 4, 3], ['Bán mẫu bảng tính quản lý xưởng', 4, 3, 5, 3], ['Kênh hướng dẫn bảng tính', 3, 1, 3, 5]]
+    .map(([Ten, AnhHuong, KhanCap, PhuHop, CongSuc], i) => ({ Ten, AnhHuong, KhanCap, PhuHop, CongSuc, NgayCham: n(-i * 3) }))
+    .concat({ Ten: 'Làm podcast', AnhHuong: 2, KhanCap: 1, PhuHop: 2, CongSuc: 5, NgayCham: n(-12), TrangThai: 'Gạt bỏ', NgayChot: n(-10) }),
+  TaiChinh: [[thang, 'Thu', 'Lương', 12000000, 'Lương tháng'], [thang, 'Thu', 'Tech', 3500000, 'App cho khách'], [thang, 'Chi', 'Chi phí sinh hoạt', 4200000, 'Nhà, điện, nước'], [thang, 'Chi', 'Ăn uống', 1850000, 'Đi chợ'], [thang, 'Chi', 'Giải trí', 320000, 'Cà phê'], [thang, 'Chi', 'Khác', 600000, 'Sửa xe'],
+    [thangTruoc, 'Thu', 'Lương', 12000000, 'Lương tháng'], [thangTruoc, 'Chi', 'Chi phí sinh hoạt', 4600000, 'Nhà, điện, nước'], [thangTruoc, 'Chi', 'Ăn uống', 2400000, 'Đi chợ']]
+    .map(([Thang, Loai, Nhom, SoTien, ChiTiet]) => ({ Thang, Loai, Nhom, SoTien, ChiTiet })),
+  SucKhoe: [[0, 'Đi bộ', 3.2, 40], [-1, 'Chạy bộ', 4, 28], [-3, 'Đi bộ', 2.5, 30], [-5, 'Đạp xe', 12, 50], [-9, 'Đi bộ', 3, 36]].map(([k, Loai, Km, Phut]) => ({ Ngay: n(k), Loai, Km, Phut })),
+  GioTietKiem: [['Viết báo cáo tuần', 90, 25, 1], ['Soạn tin nhắn cho khách', 15, 5, 6]].map(([Viec, PhutTruocKhiCoAI, PhutCoAI, SoLanMoiTuan]) => ({ Viec, PhutTruocKhiCoAI, PhutCoAI, SoLanMoiTuan })),
+  ThanhQua: [[0, 'Bỏ được bước chép tay số liệu tháng', 5, 1], [-7, 'Chốt xong cách tính giá với khách', 8, 2], [-14, 'Dọn hết việc tồn của tháng trước', 3, 0]].map(([k, GhiChu, GioTapTrungSau, YTuongGatBo]) => ({ Tuan: congNgay(t2, k), GhiChu, VanDeDaGiaiQuyet: 1, GioTapTrungSau, YTuongGatBo })),
+  NhatKy: [{ ThoiGian: n(-3) + ' 16:20', HanhDong: 'Xong', Ten: 'Nộp phiếu xã C', Nhom: 'Khảo sát', DiaBan: 'Xã C', HanCu: n(-3) }],
+  CaiDat: [['NguongLamGap', 15], ['NguongLenLich', 6], ['SoNgayBaoDo', 3], ['PhutLamMoi', 5]].map(([Ten, GiaTri]) => ({ Ten, GiaTri }))
+};
+const giaTri = (v) => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { doubleValue: v } : { stringValue: String(v) };
+const goc = 'projects/' + DU_AN + '/databases/(default)/documents';
+const writes = Object.entries(MAU).flatMap(([t, ds]) => ds.map((d, i) => ({
+  update: { name: goc + '/' + t + '/mau' + String(i).padStart(3, '0'), fields: Object.fromEntries(Object.entries(dongDayDu(t, d)).map(([k, v]) => [k, giaTri(v)])) }
+})));
+await goi('/v1/' + goc + ':commit', 'POST', { writes });
+console.log('Đã nạp ' + writes.length + ' dòng dữ liệu giả.');
+if (process.argv.includes('--giu')) { console.log('\n  Mở app: http://localhost:5050   (Ctrl+C để tắt)\n'); setInterval(() => {}, 1 << 30); }

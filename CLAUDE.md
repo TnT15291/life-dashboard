@@ -1,0 +1,43 @@
+# Dashboard cá nhân (Firebase Hosting + Firestore, sao lưu ra Google Sheet)
+
+Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả lời ngắn, góp ý thẳng. Gặp lỗi: giải thích nguyên nhân trước, rồi sửa.
+
+## Quy tắc code
+- HTML, CSS, JavaScript thuần (ES module). Không framework, không bước build.
+- Mọi đọc ghi dữ liệu chỉ nằm trong `public/js/api.js`. Giao diện không gọi fetch trực tiếp.
+- Ghi lạc quan: đổi màn hình ngay qua `CACH_AP_DUNG[loai]`, lệnh xếp hàng, gửi ngầm, mất mạng thì chờ, lỗi thì thử lại và báo.
+- Firestore là dữ liệu chính, mỗi trang Sheet cũ là một collection. Sheet chỉ là bản sao do `apps-script/DongBo.gs` ghi; app không đọc Sheet.
+- Mỗi lệnh ghi đúng MỘT dòng (kèm dòng NhatKy nếu có) trong một giao dịch. Trước khi ghi, đọc lại dòng đó và so khớp cột đầu (Ten); lệch thì báo lỗi, không ghi. Gửi lại cùng một lệnh không được ghi hai lần.
+- Tên cột theo tiêu đề dòng 1 của Sheet, khai báo ở `COT` trong `public/js/lenh.js`. Không đổi tên cột. Cột công thức (Diem, DiemUuTien, NhomUuTien, PhutTietKiemMoiTuan) không lưu, app tự tính.
+- Cột DiaBan: Tân đã bỏ khỏi giao diện (21/12/2026). Vẫn giữ trong `COT` và Sheet để không mất dữ liệu cũ; không hiện lại.
+- Ngày yyyy-MM-dd, giờ HH:mm, tháng yyyy-MM, tiền là số đồng. Dòng của chủ app: UserId trống.
+- Dữ liệu được chặn bằng `firestore.rules` (một Gmail). Cấu hình web trong `config.js` không phải bí mật. Không tạo hay commit khóa tài khoản dịch vụ.
+- `apps-script/XuatBoNho.gs` ghi số liệu từng kỳ vào Drive `Bo nho/AppsScript` cho skill better-version-skill đọc: không đổi tên khóa yaml, tên file, tên thư mục, cách đếm (`node --test test/xuat.rieng.test.js` đối chiếu với tuần 2026-W51 thật, chỉ có trên máy).
+- Repo GitHub (TnT15291/life-dashboard) công khai. Không commit Gmail, mã Sheet/Drive/Apps Script, số tiền hay tên việc thật. Các file riêng (`firestore.rules`, `apps-script/CauHinh.gs`, `apps-script/.clasp.json`, `*.rieng.*`) nằm trong .gitignore; đổi cấu trúc thì sửa cả bản mẫu.
+- ThanhQua: VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
+- Khóa API của AI (Claude, Gemini, DeepSeek, ChatGPT) chỉ nằm trong localStorage của máy, khóa `dashAI`. Không ghi vào Firestore hay trang CaiDat, vì sẽ bị sao lưu ra Sheet. Trình duyệt gọi thẳng dịch vụ, mọi lệnh gọi ở `api.js`.
+- Dùng Firestore Lite, không dùng bản đầy đủ (vượt ngân sách dung lượng).
+- Trên localhost app luôn dùng bộ giả lập và dữ liệu giả.
+
+## Ngân sách tốc độ (đo trên Android, 4G)
+- Hiện dữ liệu lần trước: dưới 1 giây. Dữ liệu mới: dưới 2 giây.
+- Bấm Xong, Hoãn: màn hình đổi ngay; lưu xong dưới 2 giây.
+- Tổng JS và CSS dưới 150 KB sau nén.
+
+## Giao diện (từ bộ UI/UX Pro Max, 21/12/2026)
+- Bento Grid + Flat: ô to nhỏ theo độ quan trọng, không bóng, không chuyển màu. Phông Plus Jakarta Sans, icon Phosphor (không dùng emoji).
+- Màu lấy từ biến ở đầu `app.css`, có cặp sáng và tối, chọn bằng `data-nen` trên thẻ html (Cài đặt: theo máy, sáng, tối). Xanh mòng két là màu chính; cam chỉ cho trễ hạn, làm gấp, chi vượt thu; đỏ chỉ cho xóa.
+- Điện thoại: thanh dưới 5 mục (tối đa), Tổng quan ở giữa; nút Thêm nổi góc phải, lánh đi khi cuộn xuống; nội dung mới thì thêm phần con trong một mục, không thêm mục. Máy tính (từ 900px): thanh bên hiện thẳng mọi phần.
+- Chữ đạt tương phản 4.5:1 ở cả hai chế độ, nút cao từ 44px, không truyền ý chỉ bằng màu.
+
+## Tình trạng
+Đã có: màn hình Tổng quan và 7 phần nội dung, ghi lạc quan, PWA, quy tắc bảo mật, script chuyển và sao lưu Sheet.
+Đã lên https://life-dashboard-b53e1.web.app (20/12/2026). Đưa bản mới: `npm run deploy`; script Sheet: `clasp push` trong `apps-script/`.
+Xuất Drive: đã đẩy script và mở địa chỉ web app (21/12/2026), chờ Tân chạy `batXuat` để cấp quyền; trước đó địa chỉ trả 403.
+Đã chuyển 40 dòng từ Sheet lên Firestore (21/12/2026), không chạy lại `chuyenSheetSangFirestore`. Từ lúc này app mới là nơi nhập chính.
+Còn lại: Tân bật sao lưu ra Sheet (`batSaoLuu`), đo tốc độ trên Android; lịch hôm nay (LichHomNay); tab Báo cáo và in; quy tắc ghi cho Claude.
+Cần so với Code.gs cũ khi có: nhãn chốt ý tưởng (đang dùng "Chọn làm", "Gạt bỏ"), tên nhóm ưu tiên, cách tính dàn trải.
+
+Trợ lý AI: ghi bằng một câu trong hộp Thêm (21/12/2026, `public/js/ghinhanh.js`, tải khi dùng). AI chỉ đề xuất, Tân xem rồi mới lưu. Chỉ gửi đi câu vừa gõ, ngày hôm nay và tên các nhóm; không gửi việc hay số tiền đã ghi. Mới thử bằng câu trả lời giả lập, chưa thử với khóa thật. Claude chọn sẵn Haiku 5.5 cho khóa mới.
+
+Phần gợi ý bỏ, Tân chưa duyệt: hệ đăng nhập nhiều người, lưu báo cáo thành Google Doc, công tắc xuất tự động trong Cài đặt. Hỏi Tân trước khi bỏ hẳn.

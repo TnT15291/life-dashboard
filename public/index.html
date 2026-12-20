@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dashboard cá nhân</title>
+  <meta name="theme-color" content="#F0FAF8">
+  <script>
+    // Chọn sáng hay tối trước khi vẽ, để mở app không nháy màu. Lựa chọn lưu ở Cài đặt (api.js: luuNen).
+    (function () {
+      var may = matchMedia('(prefers-color-scheme: dark)');
+      window.apNen = function () {
+        var chon = ''; try { chon = localStorage.getItem('dashNen'); } catch (e) {}
+        var toi = chon ? chon === 'toi' : may.matches;
+        document.documentElement.dataset.nen = toi ? 'toi' : 'sang';
+        document.querySelector('meta[name=theme-color]').content = toi ? '#0B1716' : '#F0FAF8';
+      };
+      may.addEventListener('change', apNen);
+      apNen();
+    })();
+  </script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/bieu-tuong-192.png">
+  <link rel="apple-touch-icon" href="/bieu-tuong-day-180.png">
+  <link rel="preload" href="/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/tab.js">
+  <link rel="modulepreload" href="/js/ui.js">
+  <link rel="modulepreload" href="/js/icon.js">
+  <link rel="modulepreload" href="/js/xuly.js">
+  <link rel="modulepreload" href="/js/lenh.js">
+</head>
+<body>
+  <a id="boQua" href="#noiDung">Tới nội dung</a>
+  <header id="dau">
+    <div id="thanhTren">
+      <p id="tinhTrang" role="status"></p>
+      <button id="nutCaiDat" type="button" class="nut-chu" hidden></button>
+    </div>
+    <h1 id="tieuDe" hidden></h1>
+    <nav id="phu" aria-label="Các phần" hidden></nav>
+  </header>
+  <div id="bao"></div>
+  <main id="noiDung" tabindex="-1"></main>
+  <nav id="dieuHuong" aria-label="Điều hướng chính" hidden></nav>
+  <div id="thongBao" role="status"></div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

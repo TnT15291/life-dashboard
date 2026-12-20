@@ -1,0 +1,12 @@
+node_modules/
+.firebase/
+.wrangler/
+.dev.vars
+*.log
+*.key.json
+service-account*.json
+# Thông tin riêng: chỉ có trên máy. Bản mẫu để điền có đuôi .mau
+firestore.rules
+apps-script/CauHinh.gs
+apps-script/.clasp.json
+*.rieng.*

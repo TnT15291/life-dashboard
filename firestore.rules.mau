@@ -1,0 +1,15 @@
+rules_version = '2';
+// Chỉ một Gmail (chủ app) được đọc ghi. Gmail viết thường.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function laChuApp() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'gmail-cua-ban@gmail.com';
+    }
+    match /{trang}/{id} {
+      allow read, write: if laChuApp()
+        && trang in ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKy', 'CaiDat', 'LichHomNay'];
+    }
+  }
+}

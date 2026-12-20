@@ -1,0 +1,14 @@
+{
+  "name": "dashboard-ca-nhan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "firebase emulators:exec --project demo-dashboard --only auth,firestore,hosting \"node tools/nap-mau.mjs --giu\"",
+    "test": "node --test test/xuly.test.js test/dongbo.test.js test/xuat.test.js",
+    "test:quytac": "firebase emulators:exec --project demo-dashboard --only auth,firestore \"node tools/nap-mau.mjs && node --test test/quytac.test.js\"",
+    "deploy": "firebase deploy --only hosting,firestore:rules"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15"
+  }
+}
