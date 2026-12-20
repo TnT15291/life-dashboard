@@ -48,6 +48,7 @@ function veDieuHuong() {
   }
 }
 
+const cuonNgang = {}; // chỗ đang vuốt của từng dải thẻ
 function ve() {
   const o = $('noiDung'), t = manNay(), co = !!dl && vao !== 'khongQuyen', nay = homNay();
   const tieuDiem = document.activeElement?.dataset?.k, dangMo = [...o.querySelectorAll('details[open]')].map((d) => d.dataset.d);
@@ -65,9 +66,11 @@ function ve() {
     danhDau(a, m ? m === t.muc.ma : a.dataset.man === t.ma);
   });
   $('bao').replaceChildren(...(co && vao === 'canDangNhap' ? [h('span', {}, 'Đang xem dữ liệu lần trước.'), nutDangNhap()] : []));
+  o.querySelectorAll('[data-cuon]').forEach((d) => { cuonNgang[d.dataset.cuon] = d.scrollLeft; });
   o.className = co ? '' : 'man-hinh';
   o.replaceChildren(...(co ? t.ve(dl, docCaiDat(dl.trang.CaiDat)) : MAN_HINH[vao]()).flat(3).filter(Boolean));
   manDangVe = t.ma;
+  o.querySelectorAll('[data-cuon]').forEach((d) => { d.scrollLeft = cuonNgang[d.dataset.cuon] || 0; });
   // Vẽ lại không làm mất phần đang mở và nút đang chọn.
   o.querySelectorAll('details').forEach((d) => { if (dangMo.includes(d.dataset.d)) d.open = true; });
   if (tieuDiem) document.querySelector('[data-k="' + CSS.escape(tieuDiem) + '"]')?.focus({ preventScroll: true });

@@ -28,6 +28,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - Bento Grid + Flat: ô to nhỏ theo độ quan trọng, không bóng, không chuyển màu. Phông Plus Jakarta Sans, icon Phosphor (không dùng emoji).
 - Màu lấy từ biến ở đầu `app.css`, có cặp sáng và tối, chọn bằng `data-nen` trên thẻ html (Cài đặt: theo máy, sáng, tối). Xanh mòng két là màu chính; cam chỉ cho trễ hạn, làm gấp, chi vượt thu; đỏ chỉ cho xóa.
 - Điện thoại: thanh dưới 5 mục (tối đa), Tổng quan ở giữa; nút Thêm nổi góc phải, lánh đi khi cuộn xuống; nội dung mới thì thêm phần con trong một mục, không thêm mục. Máy tính (từ 900px): thanh bên hiện thẳng mọi phần.
+- Tổng quan (21/12/2026): tiêu đề nhỏ (20px, tên việc 17px), ba dải thẻ vuốt ngang kiểu web phim: hôm nay, trễ hạn và sắp tới, tiền tháng này (`daiVuot` trong `tab.js`). Thẻ sau luôn hé ra; máy tính có nút mũi tên; vẽ lại không mất chỗ đang vuốt.
 - Chữ đạt tương phản 4.5:1 ở cả hai chế độ, nút cao từ 44px, không truyền ý chỉ bằng màu.
 
 ## Tình trạng
