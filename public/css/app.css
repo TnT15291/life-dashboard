@@ -118,7 +118,11 @@ a.o:active { background: var(--lot); }
 .dau-the b { display: flex; align-items: center; gap: 6px; font-size: 15px; }
 .dau-the .icon { width: 20px; height: 20px; }
 .so-vua { font-size: 20px; font-weight: 800; line-height: 1.2; }
-.the-tien .thanh { flex: none; }
+a.o.the-tien { min-height: 0; }
+.the-tien .so-vua { font-size: 24px; }
+.thu-chi { display: flex; flex-wrap: wrap; gap: 4px 32px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--vien); }
+.thu-chi > span { display: grid; }
+.thu-chi b { font-size: 16px; }
 .dau-nhom > h2 { margin-right: auto; }
 .mui-ten { display: none; gap: 8px; }
 .mui-ten :disabled { opacity: .4; cursor: default; }
@@ -303,7 +307,7 @@ input, textarea, select { width: 100%; min-width: 0; min-height: 48px; padding: 
 @media (max-width: 359px) {
   #phu a { font-size: 12.5px; }
   .tuan { gap: 2px; }
-  .nut-vien .icon { display: none; }
+  .nut-vien .icon, .the-viec .nut .icon { display: none; }
   a.o .cot-dung { gap: 2px; }
   a.o .cot-dung > div { font-size: 10px; word-spacing: 0; }
   .nut { padding: 0 12px; }

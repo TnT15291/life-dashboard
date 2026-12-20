@@ -132,17 +132,12 @@ function manHomNay(dl, cd) {
     return o('#viec', 'the-ngay' + (tre ? ' tre' : ''), [h('span', { class: 'dau-the' }, h('b', {}, tre && icon('warning-circle'), tre ? 'Trễ hạn' : hanDoc(c.khoa, nay)), h('span', {}, c.ds.length + ' việc')),
       c.ds.slice(0, 3).map((d) => h('span', { class: 'dong-the' }, d.Gio && !tre ? h('b', {}, d.Gio + ' ') : '', d.Ten)), c.ds.length > 3 ? h('span', {}, 'và ' + (c.ds.length - 3) + ' việc nữa') : ''], () => { locNgay = c.khoa; });
   };
-  const moTien = () => { thangXem = null; };
-  const theTien = (g) => o('#tien', 'the-tien', [h('b', {}, g.ten), h('b', { class: 'so-vua' }, tien(g.tong)), thanhNgang(g.tong / tc.tongChi), h('span', { class: 'mo dong-the' }, Math.round(g.tong / tc.tongChi * 100) + '% số chi. ' + [...new Set(g.ds.map((r) => r.ChiTiet || r.GhiChu).filter(Boolean))].slice(0, 3).join(', '))], moTien);
-
   return [
     viec.length ? daiVuot('nay', homNayCo ? 'Hôm nay' : 'Việc tiếp theo', hn.tong ? h('span', { class: 'mo' }, 'Đã xong ' + hn.xong + '/' + hn.tong) : '', viec.map(theViec))
       : h('section', { class: 'o chinh' }, h('p', { class: 'to' }, hn.xong ? 'Xong hết việc hôm nay rồi.' : 'Chưa có việc nào đang mở.')),
     sap.length ? daiVuot('sap', hn.tre ? 'Trễ hạn và sắp tới' : 'Sắp tới', '', sap.map(theNgay)) : '',
-    daiVuot('tien', 'Tiền tháng này', '', [
-      o('#tien', 'the-tien dau', [h('b', {}, tc.conLai < 0 ? 'Chi vượt thu' : 'Còn lại'), h('b', { class: 'so-vua' + (tc.conLai < 0 ? ' cam' : '') }, tien(Math.abs(tc.conLai))),
-        tc.tongThu ? [thanhNgang(tc.tongChi / tc.tongThu, tc.conLai < 0 ? 'cam' : ''), h('span', { class: 'mo' }, 'Đã chi ' + Math.round(tc.tongChi / tc.tongThu * 100) + '% số thu')] : h('span', { class: 'mo' }, 'Chưa ghi khoản thu nào')], moTien),
-      ...tc.chi.filter((g) => g.tong > 0).map(theTien)]),
+    nhom('Tiền tháng này', o('#tien', 'the-tien', [h('span', {}, tc.conLai < 0 ? 'Chi vượt thu' : 'Còn lại'), h('b', { class: 'so-vua' + (tc.conLai < 0 ? ' cam' : '') }, tien(Math.abs(tc.conLai))),
+      h('span', { class: 'thu-chi' }, [['Tổng thu', tc.tongThu], ['Tổng chi', tc.tongChi]].map(([ten, so]) => h('span', {}, h('span', { class: 'mo' }, ten), h('b', {}, tien(so)))))], () => { thangXem = null; })),
     h('div', { class: 'bento' },
       o('#suckhoe', 'sk', [bieuDoCot(sk.ngay.map((n) => ({ so: n.phut, nhan: thuNgan(n.ngay), ghi: '' })), 6, 'Số phút tập 7 ngày qua'), h('span', {}, soVN(sk.phut) + ' phút tập trong 7 ngày')]),
       o('#ytuong', 'yt', [icon('lightbulb'), h('b', { class: 'so' }, String(yt.length)), h('span', {}, 'ý tưởng chờ chốt')]),
