@@ -15,6 +15,7 @@ test('chủ app đọc và ghi được, kể cả email viết hoa', async () =
   assert.equal(await doc('CongViec', ve('chu@example.com')), 200);
   assert.equal(await doc('CongViec', ve('Chu@Example.com')), 200);
   assert.equal(await ghi('NhatKy', ve('chu@example.com')), 200);
+  assert.equal(await ghi('NhatKyNgay', ve('chu@example.com')), 200);
 });
 test('người khác, email chưa xác minh, chưa đăng nhập đều bị chặn', async () => {
   assert.equal(await doc('CongViec', ve('nguoikhac@example.com')), 403);

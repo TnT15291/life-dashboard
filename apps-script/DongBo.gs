@@ -5,7 +5,9 @@
 //
 // Thứ tự: demThu > chuyenSheetSangFirestore (một lần) > saoLuuRaSheet > batSaoLuu
 
-var TRANG_DB = ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKy', 'CaiDat'];
+var TRANG_DB = ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKyNgay', 'NhatKy', 'CaiDat'];
+// Trang mới chưa có trong Sheet: sao lưu tự tạo với dòng tiêu đề này (giống COT trong public/js/lenh.js).
+var TRANG_TU_TAO = { NhatKyNgay: ['Ngay', 'Gio', 'HoatDong', 'CamXuc', 'MucCamXuc', 'ViTri', 'GhiChu', 'UserId'] };
 var COT_TINH = ['DiemUuTien', 'NhomUuTien', 'Diem', 'PhutTietKiemMoiTuan']; // cột công thức trong Sheet: không chép, không ghi đè
 var COT_NGAY = ['HanChot', 'NgayXong', 'NgayCham', 'NgayChot', 'Ngay', 'HanCu', 'HanMoi', 'Tuan'];
 var MUI_GIO = 'Asia/Ho_Chi_Minh';
@@ -44,8 +46,10 @@ function saoLuuRaSheet() {
   try {
     var ss = moSheet_(), chu = CAU_HINH.OWNER_USER_ID;
     TRANG_DB.forEach(function (t) {
-      var sh = ss.getSheetByName(t); if (!sh) return;
-      var ds = docFirestore_(t), cu = docTrang_(sh, chu);
+      var sh = ss.getSheetByName(t); if (!sh && !TRANG_TU_TAO[t]) return;
+      var ds = docFirestore_(t);
+      if (!sh) { if (!ds.length) return; sh = taoTrang_(ss, t); } // chỉ tạo trang mới khi đã có dòng để chép
+      var cu = docTrang_(sh, chu);
       if (!ds.length && cu.cuaToi.length) { Logger.log(t + ': Firestore trống, giữ nguyên Sheet'); return; }
       ds.forEach(function (d) { if ('UserId' in d) d.UserId = chu; }); // trả lại mã của bạn như trong Sheet cũ
       ghiTrang_(sh, ds.concat(cu.nguoiKhac.map(function (d) { return d.cot; })));
@@ -58,6 +62,12 @@ function batSaoLuu() { tatSaoLuu(); ScriptApp.newTrigger('saoLuuRaSheet').timeBa
 function tatSaoLuu() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'saoLuuRaSheet') ScriptApp.deleteTrigger(t); }); }
 
 /* ---------- Sheet ---------- */
+
+function taoTrang_(ss, t) {
+  var sh = ss.insertSheet(t);
+  sh.getRange(1, 1, 1, TRANG_TU_TAO[t].length).setValues([TRANG_TU_TAO[t]]);
+  return sh;
+}
 
 function docTrang_(sh, chu) {
   var kq = { cuaToi: [], nguoiKhac: [], uidKhac: [] }, n = sh.getLastRow(), m = sh.getLastColumn();

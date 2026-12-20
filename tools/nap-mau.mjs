@@ -51,6 +51,9 @@ const MAU = {
   SucKhoe: [[0, 'Đi bộ', 3.2, 40], [-1, 'Chạy bộ', 4, 28], [-3, 'Đi bộ', 2.5, 30], [-5, 'Đạp xe', 12, 50], [-9, 'Đi bộ', 3, 36]].map(([k, Loai, Km, Phut]) => ({ Ngay: n(k), Loai, Km, Phut })),
   GioTietKiem: [['Viết báo cáo tuần', 90, 25, 1], ['Soạn tin nhắn cho khách', 15, 5, 6]].map(([Viec, PhutTruocKhiCoAI, PhutCoAI, SoLanMoiTuan]) => ({ Viec, PhutTruocKhiCoAI, PhutCoAI, SoLanMoiTuan })),
   ThanhQua: [[0, 'Bỏ được bước chép tay số liệu tháng', 5, 1], [-7, 'Chốt xong cách tính giá với khách', 8, 2], [-14, 'Dọn hết việc tồn của tháng trước', 3, 0]].map(([k, GhiChu, GioTapTrungSau, YTuongGatBo]) => ({ Tuan: congNgay(t2, k), GhiChu, VanDeDaGiaiQuyet: 1, GioTapTrungSau, YTuongGatBo })),
+  NhatKyNgay: [[0, '07:30', 'Chạy bộ quanh hồ', 'Hào hứng', 4, 'Công viên'], [-1, '21:00', 'Họp muộn, về nhà mệt', 'Mệt', 2, ''], [-1, '12:15', 'Ăn trưa với đồng nghiệp', 'Vui', 4, 'Quán cơm gần cơ quan'],
+    [-2, '20:30', 'Đọc sách', 'Bình yên', 5, 'Nhà'], [-4, '18:00', 'Sửa xong bản thử app', 'Vui', 4, '']]
+    .map(([k, Gio, HoatDong, CamXuc, MucCamXuc, ViTri]) => ({ Ngay: n(k), Gio, HoatDong, CamXuc, MucCamXuc, ViTri })),
   NhatKy: [{ ThoiGian: n(-3) + ' 16:20', HanhDong: 'Xong', Ten: 'Nộp phiếu xã C', Nhom: 'Khảo sát', DiaBan: 'Xã C', HanCu: n(-3) }],
   CaiDat: [['NguongLamGap', 15], ['NguongLenLich', 6], ['SoNgayBaoDo', 3], ['PhutLamMoi', 5]].map(([Ten, GiaTri]) => ({ Ten, GiaTri }))
 };

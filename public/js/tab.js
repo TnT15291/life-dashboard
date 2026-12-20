@@ -21,7 +21,9 @@ function goiY(dl, trang) {
   const tc = dl.trang.TaiChinh || [], m = {};
   if (trang === 'TaiChinh') return { Nhom: (o) => x.goiYNhomTien(tc, o('Loai')), ChiTiet: (o) => x.goiYChiTiet(tc, o('Loai'), o('Nhom')) };
   (dl.trang[trang] || []).forEach((d) => Object.entries(d).forEach(([k, v]) => { if (typeof v === 'string' && v) { const c = (m[k] ||= new Map()); c.set(v, (c.get(v) || 0) + 1); } }));
-  return Object.fromEntries(Object.entries(m).map(([k, c]) => [k, [...c].sort((a, b) => b[1] - a[1]).map(([v]) => v)]));
+  const kq = Object.fromEntries(Object.entries(m).map(([k, c]) => [k, [...c].sort((a, b) => b[1] - a[1]).map(([v]) => v)]));
+  if (trang === 'NhatKyNgay') kq.CamXuc = x.goiYCamXuc(dl.trang.NhatKyNgay); // có sẵn vài cảm xúc ngay từ lần đầu
+  return kq;
 }
 
 /** Hộp thêm nhanh: mở sẵn biểu mẫu hợp với màn hình đang xem, đổi loại bằng dãy nút trên cùng. */
@@ -29,7 +31,8 @@ export function hopThem(dl, trangDau) {
   const nay = homNay();
   const san = {
     CongViec: { HanChot: locNgay && locNgay !== 'tre' ? locNgay : nay, TrangThai: 'Chưa làm' },
-    TaiChinh: { Thang: thangXem || nay.slice(0, 7), Loai: 'Chi' }, SucKhoe: { Ngay: nay }, ThanhQua: { Tuan: x.thuHai(nay) }
+    TaiChinh: { Thang: thangXem || nay.slice(0, 7), Loai: 'Chi' }, SucKhoe: { Ngay: nay }, ThanhQua: { Tuan: x.thuHai(nay) },
+    NhatKyNgay: { Ngay: nay, Gio: x.raNgayGio(new Date()).slice(11) }
   };
   const ngam = { YTuong: { NgayCham: nay }, Viec: { Xong: false }, CongViec: { SoLanHoan: 0 } };
   moHop('Thêm mới', (dong) => {
@@ -61,7 +64,7 @@ function oGhiCau(dong, tach) {
   return f;
 }
 function hopSua(dl, trang, d, nutThem = () => []) {
-  const ten = d.Ten || d.Viec || d.ChiTiet || d.Loai || d.GhiChu || 'dòng này';
+  const ten = d.Ten || d.Viec || d.HoatDong || d.ChiTiet || d.Loai || d.GhiChu || 'dòng này';
   moHop('Sửa ' + BIEU_MAU[trang].ten.toLowerCase(), (dong) => bieuMau(trang, d, goiY(dl, trang), (moi) => { dong(); lenh('sua', trang, d, { dong: moi }); thongBao('Đã lưu'); }, [
     nutThem(dong),
     h('button', { type: 'button', class: 'nut-xoa', onclick: () => { dong(); hoiLai('Xóa hẳn “' + ten + '”?', 'Xóa', () => { lenh('xoa', trang, d); thongBao('Đã xóa'); }); } }, icon('trash'), 'Xóa')
@@ -81,8 +84,8 @@ const oXong = (v, lam, roi = false) => h('button', { type: 'button', class: 'o-x
 const nhom = (ten, ...con) => h('section', {}, h('h2', {}, ten), con);
 
 /** Cột dọc có nhãn. gt: [{ so, nhan, ghi }], i nổi bật là hôm nay. */
-function bieuDoCot(gt, noi, moTa) {
-  const cao = Math.max(1, ...gt.map((g) => g.so));
+function bieuDoCot(gt, noi, moTa, tran = 1) {
+  const cao = Math.max(tran, ...gt.map((g) => g.so));
   return h('div', { class: 'cot-dung', role: 'img', 'aria-label': moTa }, gt.map((g, i) => h('div', { class: i === noi ? 'noi' : '', title: g.nhan + ': ' + g.ghi },
     h('span', { class: 'ghi' }, g.so ? g.ghi : ''), h('i', g.so ? { style: 'height:' + Math.max(8, g.so / cao * 100) + '%' } : { class: 'khong' }), h('span', {}, g.nhan))));
 }
@@ -267,6 +270,28 @@ function manKetQua(dl) {
   ];
 }
 
+/* ---------- Bản thân: nhật ký ---------- */
+
+function manNhatKy(dl) {
+  const nay = homNay(), kq = x.xuLyNhatKyNgay(dl.trang.NhatKyNgay, nay), muc = x.tenMucCamXuc;
+  const so = (n, chu) => h('div', {}, h('b', { class: 'so' }, n), h('span', {}, chu));
+  const tenNgay = (n) => n === nay ? 'Hôm nay' : n === x.congNgay(nay, -1) ? 'Hôm qua' : tenThu(n) + ' ' + ngayNgan(n);
+  const dong = (d) => h('li', { class: 'viec' }, than(d, () => hopSua(dl, 'NhatKyNgay', d),
+    h('span', { class: 'ten' }, d.HoatDong || d.CamXuc || 'Không ghi hoạt động'),
+    nhan(d.Gio && h('b', {}, d.Gio), muc(d.MucCamXuc) && 'Thấy ' + muc(d.MucCamXuc).toLowerCase(), d.HoatDong && d.CamXuc, d.ViTri && h('span', { class: 'vi-tri' }, icon('map-pin'), d.ViTri)),
+    d.GhiChu && h('span', { class: 'ghi-chu' }, d.GhiChu)));
+  return [
+    kq.homNayCo ? '' : h('section', { class: 'o chinh hoi-nay' }, h('p', { class: 'to' }, 'Hôm nay bạn thấy thế nào?'),
+      h('button', { type: 'button', class: 'nut-sang', onclick: () => hopThem(dl, 'NhatKyNgay') }, icon('notebook'), 'Ghi nhật ký')),
+    h('section', { class: 'o bieu-do', 'aria-label': 'Cảm xúc 7 ngày qua' },
+      h('div', { class: 'ba-so' }, so(muc(kq.trungBinh) || 'Chưa có', 'trung bình 7 ngày'), so(kq.soNgayGhi + '/7', 'ngày có ghi'), so(kq.hayGap[0]?.ten || 'Chưa có', 'hay gặp nhất')),
+      bieuDoCot(kq.ngay.map((n) => ({ so: n.muc || 0, nhan: thuNgan(n.ngay), ghi: n.muc ? soVN(n.muc) : '' })), 6,
+        'Mức cảm xúc 7 ngày, 1 là rất tệ, 5 là rất tốt: ' + kq.ngay.map((n) => thuNgan(n.ngay) + ' ' + (muc(n.muc) || 'chưa ghi').toLowerCase()).join(', '), 5)),
+    kq.theoNgay.length ? kq.theoNgay.slice(0, 30).map((g) => nhom(tenNgay(g.ngay), ds(g.ds.map(dong))))
+      : trong('Chưa có dòng nhật ký nào. Ghi vài chữ về hôm nay: đã làm gì, thấy thế nào.')
+  ];
+}
+
 /** Mã màn hình là phần sau dấu # của địa chỉ. them: biểu mẫu mở sẵn khi bấm Thêm.
  *  Điện thoại hiện 5 mục, mục đầu (Tổng quan) nằm giữa thanh, mỗi mục có thể có phần con; máy tính hiện thẳng mọi phần (tenMay, icon của từng phần). */
 export const MUC = [
@@ -276,5 +301,6 @@ export const MUC = [
     { ma: 'dantrai', ten: 'Dàn trải', icon: 'squares-four', ve: manDanTrai, them: 'CongViec' }] },
   { ma: 'ytuong', ten: 'Ý tưởng', icon: 'lightbulb', man: [{ ma: 'ytuong', ten: 'Ý tưởng', icon: 'lightbulb', ve: manYTuong, them: 'YTuong' }] },
   { ma: 'tien', ten: 'Tiền', icon: 'wallet', man: [{ ma: 'tien', ten: 'Tiền', icon: 'wallet', ve: manTien, them: 'TaiChinh' }] },
-  { ma: 'banthan', ten: 'Bản thân', icon: 'user-circle', man: [{ ma: 'suckhoe', ten: 'Sức khỏe', icon: 'heartbeat', ve: manSucKhoe, them: 'SucKhoe' }, { ma: 'ketqua', ten: 'Kết quả', icon: 'trophy', ve: manKetQua, them: 'ThanhQua' }] }
+  { ma: 'banthan', ten: 'Bản thân', icon: 'user-circle', man: [{ ma: 'suckhoe', ten: 'Sức khỏe', icon: 'heartbeat', ve: manSucKhoe, them: 'SucKhoe' }, { ma: 'ketqua', ten: 'Kết quả', icon: 'trophy', ve: manKetQua, them: 'ThanhQua' },
+    { ma: 'nhatky', ten: 'Nhật ký', icon: 'notebook', ve: manNhatKy, them: 'NhatKyNgay' }] }
 ];

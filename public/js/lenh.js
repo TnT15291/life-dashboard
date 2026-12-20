@@ -9,6 +9,7 @@ export const COT = {
   SucKhoe: ['Ngay', 'Loai', 'Km', 'Phut', 'GhiChu', 'UserId'],
   GioTietKiem: ['Viec', 'PhutTruocKhiCoAI', 'PhutCoAI', 'SoLanMoiTuan', 'UserId'],
   ThanhQua: ['Tuan', 'VanDeDaGiaiQuyet', 'GioTapTrungSau', 'YTuongGatBo', 'GhiChu', 'UserId'],
+  NhatKyNgay: ['Ngay', 'Gio', 'HoatDong', 'CamXuc', 'MucCamXuc', 'ViTri', 'GhiChu', 'UserId'],
   NhatKy: ['ThoiGian', 'HanhDong', 'Ten', 'Nhom', 'DiaBan', 'HanCu', 'HanMoi', 'GhiChu', 'UserId'],
   CaiDat: ['Ten', 'GiaTri']
 };

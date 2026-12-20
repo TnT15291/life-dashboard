@@ -78,6 +78,7 @@ function cauHoi() {
     Viec: [c('Viec')], YTuong: [c('YTuong')], GioTietKiem: [c('GioTietKiem')], ThanhQua: [c('ThanhQua')], CaiDat: [c('CaiDat')],
     TaiChinh: [tu('TaiChinh', 'Thang', congNgay(homNay, -365).slice(0, 7))],
     SucKhoe: [tu('SucKhoe', 'Ngay', congNgay(homNay, -90))],
+    NhatKyNgay: [tu('NhatKyNgay', 'Ngay', congNgay(homNay, -90))],
     NhatKy: [fs.query(c('NhatKy'), fs.orderBy('ThoiGian', 'desc'), fs.limit(100))]
   };
 }

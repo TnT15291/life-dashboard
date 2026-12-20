@@ -23,7 +23,7 @@ function dung(trang) {
     Date, Logger: { log() {} }, LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ScriptApp: { getOAuthToken: () => 't' },
     CAU_HINH: { PROJECT_ID: 'p', SHEET_ID: 's', OWNER_USER_ID: 'u_toi' },
-    SpreadsheetApp: { openById: () => ({ getName: () => 'x', copy: () => { banSao++; }, getSheetByName: (t) => sh[t] || null }) },
+    SpreadsheetApp: { openById: () => ({ getName: () => 'x', copy: () => { banSao++; }, getSheetByName: (t) => sh[t] || null, insertSheet: (t) => (sh[t] = sheet([[]])) }) },
     Utilities: { formatDate: (d, mui, f) => f.replace('yyyy', d.getFullYear()).replace('MM', pad(d.getMonth() + 1)).replace('dd', pad(d.getDate())).replace('HH', pad(d.getHours())).replace('mm', pad(d.getMinutes())) },
     UrlFetchApp: { fetch: (url, o) => {
       let kq = {};
@@ -71,4 +71,15 @@ test('Firestore trống thì không xóa Sheet', () => {
   const { moi, sh } = dung(mau());
   moi.saoLuuRaSheet();
   assert.equal(sh.CongViec.o[1][0], 'A');
+});
+test('sao lưu tự tạo trang NhatKyNgay khi đã có nhật ký, chưa có thì không tạo', () => {
+  const { moi, kho, sh } = dung(mau());
+  moi.saoLuuRaSheet();
+  assert.equal(sh.NhatKyNgay, undefined);
+  const ten = 'projects/p/databases/(default)/documents/NhatKyNgay/a';
+  kho.set(ten, { name: ten, createTime: 'c', fields: { Ngay: { stringValue: '2026-12-21' }, Gio: { stringValue: '20:30' }, HoatDong: { stringValue: 'Đọc sách' }, MucCamXuc: { doubleValue: 4 }, ViTri: { stringValue: '' }, UserId: { stringValue: '' } } });
+  moi.saoLuuRaSheet();
+  assert.deepEqual(sh.NhatKyNgay.o[0], ['Ngay', 'Gio', 'HoatDong', 'CamXuc', 'MucCamXuc', 'ViTri', 'GhiChu', 'UserId']);
+  assert.equal(sh.NhatKyNgay.o[1][0].getTime(), ngay(2026, 12, 21).getTime());
+  assert.deepEqual(sh.NhatKyNgay.o[1].slice(2), ['Đọc sách', '', 4, '', '', 'u_toi']);
 });

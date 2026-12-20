@@ -1,5 +1,5 @@
 // Mở app ngay từ bản lưu trong máy, rồi tải ngầm bản mới cho lần mở sau. Không đụng tới dữ liệu.
-const KHO = 'dash-v7';
+const KHO = 'dash-v8';
 const KHUNG = ['/', '/css/app.css', '/js/app.js', '/js/tab.js', '/js/ui.js', '/js/icon.js', '/js/caidat.js', '/js/ghinhanh.js', '/js/api.js', '/js/lenh.js', '/js/xuly.js', '/js/config.js',
   '/fonts/jakarta.woff2', '/fonts/jakarta-vi.woff2', '/manifest.webmanifest', '/bieu-tuong-192.png',
   ...['app', 'auth', 'firestore-lite'].map((t) => 'https://www.gstatic.com/firebasejs/13.5.1/firebase-' + t + '.js')];

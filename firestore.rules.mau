@@ -9,7 +9,7 @@ service cloud.firestore {
     }
     match /{trang}/{id} {
       allow read, write: if laChuApp()
-        && trang in ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKy', 'CaiDat', 'LichHomNay'];
+        && trang in ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKyNgay', 'NhatKy', 'CaiDat', 'LichHomNay'];
     }
   }
 }

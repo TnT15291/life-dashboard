@@ -15,6 +15,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - `apps-script/XuatBoNho.gs` ghi số liệu từng kỳ vào Drive `Bo nho/AppsScript` cho skill better-version-skill đọc: không đổi tên khóa yaml, tên file, tên thư mục, cách đếm (`node --test test/xuat.rieng.test.js` đối chiếu với tuần 2026-W51 thật, chỉ có trên máy).
 - Repo GitHub (TnT15291/life-dashboard) công khai. Không commit Gmail, mã Sheet/Drive/Apps Script, số tiền hay tên việc thật. Các file riêng (`firestore.rules`, `apps-script/CauHinh.gs`, `apps-script/.clasp.json`, `*.rieng.*`) nằm trong .gitignore; đổi cấu trúc thì sửa cả bản mẫu.
 - ThanhQua: VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
+- Nhật ký (21/12/2026) là collection `NhatKyNgay`, phần con của Bản thân. Khác `NhatKy` (lịch sử Xong, Hoãn, Hủy). MucCamXuc là số 1 đến 5, tên mức ở `MUC_CAM_XUC` trong `xuly.js`; ViTri không bắt buộc. Sao lưu tự tạo trang Sheet khi đã có dòng (`TRANG_TU_TAO` trong `DongBo.gs`).
 - Khóa API của AI (Claude, Gemini, DeepSeek, ChatGPT) chỉ nằm trong localStorage của máy, khóa `dashAI`. Không ghi vào Firestore hay trang CaiDat, vì sẽ bị sao lưu ra Sheet. Trình duyệt gọi thẳng dịch vụ, mọi lệnh gọi ở `api.js`.
 - Dùng Firestore Lite, không dùng bản đầy đủ (vượt ngân sách dung lượng).
 - Trên localhost app luôn dùng bộ giả lập và dữ liệu giả.

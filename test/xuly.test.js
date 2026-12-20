@@ -62,3 +62,13 @@ test('so khớp cột đầu trước khi ghi', () => {
   assert.ok(khopDong(l, { Ten: 'cũ' })); assert.ok(khopDong(l, { Ten: 'mới' })); assert.ok(!khopDong(l, { Ten: 'khác' }));
   assert.equal(dongNhatKy(l, {}), null);
 });
+test('nhật ký: mức trung bình mỗi ngày, cảm xúc hay gặp, gom theo ngày', () => {
+  const kq = x.xuLyNhatKyNgay([
+    { Ngay: '2026-12-21', Gio: '08:00', HoatDong: 'a', CamXuc: 'Vui', MucCamXuc: 4 }, { Ngay: '2026-12-21', Gio: '21:00', HoatDong: 'b', CamXuc: 'Mệt', MucCamXuc: 3 },
+    { Ngay: '2026-12-19', HoatDong: 'c', CamXuc: 'Vui', MucCamXuc: '' }, { Ngay: '2026-12-01', HoatDong: 'd', CamXuc: 'Buồn', MucCamXuc: 1 }, { Ngay: '', HoatDong: 'e' }
+  ], '2026-12-21');
+  assert.deepEqual(kq.ngay.map((n) => n.muc), [null, null, null, null, null, null, 3.5]);
+  assert.deepEqual([kq.soNgayGhi, kq.trungBinh, kq.homNayCo, kq.hayGap[0]], [2, 3.5, true, { ten: 'Vui', lan: 2 }]);
+  assert.deepEqual(kq.theoNgay.map((g) => g.ngay + ':' + g.ds.map((d) => d.HoatDong).join('')), ['2026-12-21:ba', '2026-12-19:c', '2026-12-01:d']);
+  assert.deepEqual([x.tenMucCamXuc(3.5), x.tenMucCamXuc(''), x.goiYCamXuc([{ CamXuc: 'Hồi hộp' }])[0]], ['Tốt', '', 'Hồi hộp']);
+});

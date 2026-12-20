@@ -1,5 +1,5 @@
 // Đồ dùng chung cho giao diện: tạo phần tử, định dạng, hộp thoại, biểu mẫu.
-import { tuNgay, cachNgay, congNgay, thuHai, raNgay } from './xuly.js';
+import { tuNgay, cachNgay, congNgay, thuHai, raNgay, MUC_CAM_XUC } from './xuly.js';
 import { icon } from './icon.js';
 
 /** Tạo phần tử. Chữ luôn đi qua text node nên dữ liệu không thể chèn mã HTML. */
@@ -60,6 +60,7 @@ export function hoiLai(cauHoi, nut, lam) {
 /* ---------- Biểu mẫu thêm và sửa ---------- */
 
 // Mỗi ô: [cột, nhãn, kiểu, tùy chọn]. Kiểu: text, textarea, goiy, chon, diem, tien, number, date, time, month.
+// diem lưu số 1 đến 5; tùy chọn chon đặt tên cho từng mức.
 const BON_DIEM = [['AnhHuong', 'Ảnh hưởng', 'diem'], ['KhanCap', 'Khẩn cấp', 'diem'], ['PhuHop', 'Phù hợp', 'diem'], ['CongSuc', 'Công sức', 'diem']];
 const GHI_CHU = ['GhiChu', 'Ghi chú', 'textarea'];
 const CAN = { required: true }, SO_NGUYEN = { min: 0, step: 1 }, SO_LE = { min: 0, step: 'any' };
@@ -70,6 +71,7 @@ export const BIEU_MAU = {
   SucKhoe: { ten: 'Buổi tập', o: [['Loai', 'Môn', 'goiy', CAN], ['Phut', 'Số phút', 'number', SO_NGUYEN], ['Km', 'Số km', 'number', SO_LE], ['Ngay', 'Ngày', 'date', CAN], GHI_CHU] },
   Viec: { ten: 'Chấm ưu tiên', o: [['Ten', 'Tên việc', 'text', CAN], ['Nhom', 'Nhóm', 'goiy'], ...BON_DIEM] },
   ThanhQua: { ten: 'Kết quả tuần', o: [['GhiChu', 'Đã giải quyết được gì', 'textarea', CAN], ['VanDeDaGiaiQuyet', 'Số vấn đề', 'number', SO_NGUYEN], ['GioTapTrungSau', 'Giờ tập trung sâu', 'number', SO_LE], ['YTuongGatBo', 'Ý tưởng gạt bỏ', 'number', SO_NGUYEN], ['Tuan', 'Ngày đầu tuần', 'date', CAN]] },
+  NhatKyNgay: { ten: 'Nhật ký', o: [['HoatDong', 'Đã làm gì', 'textarea', CAN], ['MucCamXuc', 'Thấy thế nào', 'diem', { chon: MUC_CAM_XUC }], ['CamXuc', 'Cảm xúc', 'goiy'], ['ViTri', 'Vị trí', 'goiy'], ['Ngay', 'Ngày', 'date', CAN], ['Gio', 'Giờ', 'time'], GHI_CHU] },
   GioTietKiem: { ten: 'Việc có AI', o: [['Viec', 'Tên việc', 'text', CAN], ['PhutTruocKhiCoAI', 'Phút khi tự làm', 'number', SO_NGUYEN], ['PhutCoAI', 'Phút khi có AI', 'number', SO_NGUYEN], ['SoLanMoiTuan', 'Số lần mỗi tuần', 'number', SO_LE]] }
 };
 const NUA_HANG = ['date', 'time', 'number'];
@@ -88,7 +90,7 @@ export function bieuMau(trang, giaTri, goiY, luu, them = []) {
   const hang = BIEU_MAU[trang].o.map(([cot, nhan, kieu, tc = {}]) => {
     const id = 'o' + ++soO, v = giaTri[cot] ?? '';
     if (kieu === 'chon' || kieu === 'diem') {
-      const o = chonMot(nhan, id, kieu === 'diem' ? [1, 2, 3, 4, 5] : tc.chon, v);
+      const o = chonMot(nhan, id, kieu === 'diem' ? tc.chon || [1, 2, 3, 4, 5] : tc.chon, v);
       lay[cot] = () => { const c = o.querySelector(':checked'); return !c ? '' : kieu === 'diem' ? Number(c.value) : c.value; };
       return o;
     }

@@ -130,3 +130,30 @@ export function xuLyThanhQua(rows = [], tietKiem = []) {
     phutMoiTuan: tietKiem.reduce((t, r) => t + phutTietKiem(r), 0)
   };
 }
+
+// Nhật ký: mức cảm xúc 1 đến 5, mỗi mức có tên để không chỉ dựa vào số hay màu.
+export const MUC_CAM_XUC = [[1, 'Rất tệ'], [2, 'Tệ'], [3, 'Ổn'], [4, 'Tốt'], [5, 'Rất tốt']];
+export const tenMucCamXuc = (n) => MUC_CAM_XUC[Math.round(so(n)) - 1]?.[1] || '';
+const CAM_XUC_SAN = ['Vui', 'Bình yên', 'Biết ơn', 'Hào hứng', 'Mệt', 'Lo lắng', 'Buồn', 'Bực'];
+export const goiYCamXuc = (rows = []) => hayDung(rows, 'CamXuc', CAM_XUC_SAN);
+const tbc = (ds) => ds.length ? Math.round(ds.reduce((t, m) => t + m, 0) / ds.length * 10) / 10 : null;
+
+/** 7 ngày qua (mức trung bình mỗi ngày), cảm xúc hay gặp, và các dòng gom theo ngày, mới nhất trước. */
+export function xuLyNhatKyNgay(rows = [], homNay) {
+  const ngay = [];
+  for (let i = 6; i >= 0; i--) {
+    const n = congNgay(homNay, -i), ds = rows.filter((r) => r.Ngay === n);
+    ngay.push({ ngay: n, co: ds.length > 0, muc: tbc(ds.map((r) => so(r.MucCamXuc)).filter((m) => m > 0)) });
+  }
+  const tu = congNgay(homNay, -6), dem = new Map();
+  rows.filter((r) => r.Ngay >= tu && r.Ngay <= homNay && r.CamXuc).forEach((r) => dem.set(r.CamXuc, (dem.get(r.CamXuc) || 0) + 1));
+  const theoNgay = [];
+  rows.filter((r) => laNgay(r.Ngay)).sort((a, b) => b.Ngay.localeCompare(a.Ngay) || (b.Gio || '').localeCompare(a.Gio || '')).forEach((r) => {
+    const c = theoNgay[theoNgay.length - 1];
+    if (c && c.ngay === r.Ngay) c.ds.push(r); else theoNgay.push({ ngay: r.Ngay, ds: [r] });
+  });
+  return {
+    ngay, soNgayGhi: ngay.filter((n) => n.co).length, trungBinh: tbc(ngay.filter((n) => n.muc !== null).map((n) => n.muc)),
+    hayGap: [...dem].sort((a, b) => b[1] - a[1]).map(([ten, lan]) => ({ ten, lan })), homNayCo: ngay[6].co, theoNgay
+  };
+}
