@@ -11,9 +11,11 @@ import { raNgay, raNgayGio, congNgay } from './xuly.js';
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 // Trên máy mình luôn dùng bộ giả lập với dữ liệu giả, không đụng dữ liệu thật.
 const CHAY_THU = ['localhost', '127.0.0.1'].includes(location.hostname);
-const KHOA_DU_LIEU = 'dashDuLieu', KHOA_HANG_CHO = 'dashHangCho', KHOA_AI = 'dashAI', KHOA_NEN = 'dashNen';
+const KHOA_DU_LIEU = 'dashDuLieu', KHOA_HANG_CHO = 'dashHangCho', KHOA_AI = 'dashAI', KHOA_NEN = 'dashNen', KHOA_CHU = 'dashChu';
 
 let duLieu = docLS(KHOA_DU_LIEU), hangCho = docLS(KHOA_HANG_CHO) || [];
+// Người có dữ liệu đang ở trong máy: { uid, kho }. kho là '' với chủ app, 'NguoiDung/<uid>/' với người được mời.
+let chu = docLS(KHOA_CHU), boNghe = null;
 let fs, au, db, auth, trangThai = 'dangMo', dangGui = false, henGui = 0, soLenhDaGhi = 0, dangDoc = null, lucDoc = 0;
 const ngheDuLieu = [], ngheGhi = [], ngheVao = [];
 
@@ -22,6 +24,13 @@ function luuLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 const phat = (ds, ...v) => ds.forEach((f) => { try { f(...v); } catch (e) { console.error(e); } });
 const phatDuLieu = (cu) => phat(ngheDuLieu, duLieu, { tuBoNhoDem: cu });
 const phatGhi = (loi = null) => phat(ngheGhi, { conCho: hangCho.length, dangGui, loi });
+const trangCua = (kho, t) => fs.collection(db, kho + t);
+/** Bỏ dữ liệu, lệnh chờ và khóa AI của người trước khỏi máy này. */
+function xoaMay() {
+  chu = null; duLieu = null; hangCho = []; dangDoc = null;
+  [KHOA_DU_LIEU, KHOA_HANG_CHO, KHOA_AI, KHOA_CHU].forEach((k) => localStorage.removeItem(k));
+  phatGhi(); phatDuLieu(false);
+}
 const datTrangThai = (t) => { trangThai = t; phat(ngheVao, t); };
 
 /* ---------- Đăng nhập ---------- */
@@ -35,23 +44,51 @@ export async function khoiDong() {
     const [app, a, f] = await Promise.all([import(SDK + 'app.js'), import(SDK + 'auth.js'), import(SDK + 'firestore-lite.js')]);
     au = a; fs = f;
     const ung = app.initializeApp(CHAY_THU ? { apiKey: 'demo', projectId: 'demo-dashboard', authDomain: 'localhost' } : FIREBASE);
+    const lanDau = !auth;
     auth = au.getAuth(ung); db = fs.getFirestore(ung);
     auth.languageCode = 'vi';
-    if (CHAY_THU) {
+    if (CHAY_THU && lanDau) {
       au.connectAuthEmulator(auth, 'http://127.0.0.1:9095', { disableWarnings: true });
       fs.connectFirestoreEmulator(db, '127.0.0.1', 8085);
     }
     await auth.authStateReady();
-    if (CHAY_THU && !auth.currentUser) {
-      await au.signInWithCredential(auth, au.GoogleAuthProvider.credential(JSON.stringify({ sub: 'chu', email: 'chu@example.com', email_verified: true })));
+    // Trên máy: mặc định là chủ app, thêm ?khach=1 để thử vai người được mời.
+    const vai = location.search === '?khach=1' ? 'khach' : 'chu', email = vai + '@example.com';
+    if (CHAY_THU && auth.currentUser?.email !== email) {
+      await au.signInWithCredential(auth, au.GoogleAuthProvider.credential(JSON.stringify({ sub: vai, email, email_verified: true })));
     }
   } catch (e) { console.error(e); return datTrangThai('loiMang'); }
-  au.onAuthStateChanged(auth, (u) => {
+  boNghe?.();
+  boNghe = au.onAuthStateChanged(auth, async (u) => {
     if (!u) return datTrangThai('canDangNhap');
+    try { if (!await vaoKho(u)) return; } catch (e) { console.error(e); return datTrangThai('loiMang'); }
     datTrangThai('daVao');
     lamMoi().then(guiHangCho, (e) => console.warn(e));
   });
 }
+/** Chọn đúng kho của người vừa vào, không để lẫn dữ liệu của người trước. Trả về false nếu đã đổi người giữa chừng. */
+async function vaoKho(u) {
+  if (chu?.uid === u.uid) return true;
+  const may = docLS(KHOA_CHU);
+  if (may?.uid === u.uid) { // tab khác đã vào bằng tài khoản này
+    chu = may; duLieu = docLS(KHOA_DU_LIEU); hangCho = docLS(KHOA_HANG_CHO) || []; dangDoc = null;
+    phatGhi(); phatDuLieu(true);
+    return true;
+  }
+  if (chu || may) xoaMay();
+  // Chỉ chủ app đọc được kho gốc. Hỏi quy tắc bảo mật thay vì ghi Gmail của chủ vào mã công khai.
+  let kho = '';
+  try { await fs.getDocs(fs.query(trangCua('', 'CaiDat'), fs.limit(1))); } catch (e) {
+    if (e.code !== 'permission-denied') throw e;
+    kho = 'NguoiDung/' + u.uid + '/';
+  }
+  if (auth.currentUser?.uid !== u.uid) return false;
+  if (kho) xoaMay(); // dữ liệu chưa ghi tên người là của chủ app (bản trước chỉ có chủ app dùng)
+  chu = { uid: u.uid, kho };
+  return true;
+}
+/** Chủ app mới có sao lưu Sheet và xuất Drive. */
+export const laChuApp = () => chu?.kho === '';
 export async function dangNhap() {
   const p = new au.GoogleAuthProvider();
   p.setCustomParameters({ prompt: 'select_account' });
@@ -60,9 +97,7 @@ export async function dangNhap() {
 /** Đăng xuất, xóa dữ liệu và khóa AI còn lưu trong máy này. */
 export async function dangXuat() {
   await au.signOut(auth);
-  duLieu = null; hangCho = [];
-  [KHOA_DU_LIEU, KHOA_HANG_CHO, KHOA_AI].forEach((k) => localStorage.removeItem(k));
-  phatGhi(); phatDuLieu(false);
+  xoaMay();
 }
 
 /* ---------- Đọc ---------- */
@@ -72,7 +107,7 @@ export function ngheDuLieuMoi(f) { ngheDuLieu.push(f); if (duLieu) f(duLieu, { t
 
 // Chỉ đọc phần cần hiện, để số lượt đọc không tăng mãi theo thời gian.
 function cauHoi() {
-  const homNay = raNgay(new Date()), c = (t) => fs.collection(db, t), tu = (t, cot, moc) => fs.query(c(t), fs.where(cot, '>=', moc));
+  const homNay = raNgay(new Date()), { kho } = chu, c = (t) => trangCua(kho, t), tu = (t, cot, moc) => fs.query(c(t), fs.where(cot, '>=', moc));
   return {
     CongViec: [fs.query(c('CongViec'), fs.where('TrangThai', 'not-in', ['Xong', 'Hủy'])), tu('CongViec', 'HanChot', congNgay(homNay, -90)), tu('CongViec', 'NgayXong', congNgay(homNay, -90))],
     Viec: [c('Viec')], YTuong: [c('YTuong')], GioTietKiem: [c('GioTietKiem')], ThanhQua: [c('ThanhQua')], CaiDat: [c('CaiDat')],
@@ -94,19 +129,23 @@ async function docHet() {
 
 export function lamMoi() {
   if (trangThai !== 'daVao') return Promise.reject(new Error('Chưa đăng nhập'));
-  return dangDoc || (dangDoc = (async () => {
+  if (dangDoc) return dangDoc;
+  const nguoi = chu, viec = (async () => {
     try {
       let moi, truoc;
       // Có lệnh vừa ghi xong trong lúc đọc thì bản đọc có thể đã cũ: đọc lại.
-      do { truoc = soLenhDaGhi; moi = await docHet(); } while (truoc !== soLenhDaGhi);
+      do { truoc = soLenhDaGhi; moi = await docHet(); } while (truoc !== soLenhDaGhi && chu === nguoi);
+      if (chu !== nguoi) return; // đã đổi người trong lúc đọc
       hangCho.forEach((l) => apDungLenh(moi, l)); // lệnh chưa gửi xong vẫn hiện trên màn hình
       duLieu = moi; lucDoc = Date.now();
-      luuLS(KHOA_DU_LIEU, duLieu); phatDuLieu(false);
+      luuLS(KHOA_CHU, chu); luuLS(KHOA_DU_LIEU, duLieu); phatDuLieu(false);
     } catch (e) {
+      if (chu !== nguoi) return;
       if (e.code === 'permission-denied') datTrangThai('khongQuyen');
       throw e;
-    } finally { dangDoc = null; }
-  })());
+    } finally { if (dangDoc === viec) dangDoc = null; }
+  })();
+  return dangDoc = viec;
 }
 /** Làm mới nếu dữ liệu đã cũ hơn số phút này. */
 export function lamMoiNeuCu(phut) { if (trangThai === 'daVao' && Date.now() - lucDoc > phut * 6e4) lamMoi().catch((e) => console.warn(e)); }
@@ -124,6 +163,7 @@ export function ghi(lenh) {
   if (l.loai === 'them') l.idDong = l.id;
   if (!duLieu) duLieu = { trang: {}, docLuc: luc.toISOString() };
   if (l.loai === 'hoan') l.soLanHoan = (Number(duLieu.trang.CongViec.find((d) => d._id === l.idDong)?.SoLanHoan) || 0) + 1;
+  if (chu) luuLS(KHOA_CHU, chu);
   hangCho.push(l); luuLS(KHOA_HANG_CHO, hangCho);
   apDungLenh(duLieu, l); luuLS(KHOA_DU_LIEU, duLieu);
   phatDuLieu(false); phatGhi(); guiHangCho();
@@ -133,7 +173,7 @@ const loiHan = (m) => Object.assign(new Error(m), { boHan: true });
 
 // Một giao dịch: kiểm tra rồi ghi một dòng, kèm dòng NhatKy nếu có. Gửi lại cùng một lệnh không ghi hai lần.
 function guiLenh(l) {
-  const o = fs.doc(db, l.trang, l.idDong), oNk = fs.doc(db, 'NhatKy', l.id);
+  const o = fs.doc(trangCua(chu.kho, l.trang), l.idDong), oNk = fs.doc(trangCua(chu.kho, 'NhatKy'), l.id);
   return fs.runTransaction(db, async (gd) => {
     const cu = await gd.get(o);
     if (l.loai === 'them') { if (!cu.exists()) gd.set(o, dongDayDu(l.trang, l.dong)); return; }
@@ -156,6 +196,7 @@ async function guiHangCho() {
   while (hangCho.length) {
     const l = hangCho[0];
     try { await guiLenh(l); } catch (e) {
+      if (hangCho[0] !== l) continue;
       loi = e.message;
       if (e.code === 'permission-denied') { datTrangThai('khongQuyen'); break; }
       if (!e.boHan && e.code !== 'invalid-argument') {
@@ -165,6 +206,7 @@ async function guiHangCho() {
       }
       docLai = true; // lệnh không thể ghi: bỏ khỏi hàng và lấy lại dữ liệu đúng
     }
+    if (hangCho[0] !== l) continue; // đã đổi người trong lúc gửi
     soLenhDaGhi++; hangCho.shift(); luuLS(KHOA_HANG_CHO, hangCho); phatGhi(loi);
   }
   dangGui = false; phatGhi(loi);

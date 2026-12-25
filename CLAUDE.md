@@ -11,7 +11,8 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - Tên cột theo tiêu đề dòng 1 của Sheet, khai báo ở `COT` trong `public/js/lenh.js`. Không đổi tên cột. Cột công thức (Diem, DiemUuTien, NhomUuTien, PhutTietKiemMoiTuan) không lưu, app tự tính.
 - Cột DiaBan: Tân đã bỏ khỏi giao diện (21/12/2026). Vẫn giữ trong `COT` và Sheet để không mất dữ liệu cũ; không hiện lại.
 - Ngày yyyy-MM-dd, giờ HH:mm, tháng yyyy-MM, tiền là số đồng. Dòng của chủ app: UserId trống.
-- Dữ liệu được chặn bằng `firestore.rules` (một Gmail). Cấu hình web trong `config.js` không phải bí mật. Không tạo hay commit khóa tài khoản dịch vụ.
+- Nhiều người dùng (25/12/2026): Tân (chủ app) dùng các collection gốc; người được mời, mỗi người một kho riêng ở `NguoiDung/{uid}/<trang>`. Danh sách Gmail được mời nằm trong `laKhach()` của `firestore.rules`. App hỏi quy tắc để biết ai là chủ, không ghi Gmail vào mã. Dữ liệu tạm trong máy gắn với tài khoản (`dashChu`), đổi người thì xóa. Sao lưu Sheet và xuất Drive chỉ của chủ app. Thử vai khách trên máy: `?khach=1`.
+- Dữ liệu được chặn bằng `firestore.rules`. Cấu hình web trong `config.js` không phải bí mật. Không tạo hay commit khóa tài khoản dịch vụ.
 - `apps-script/XuatBoNho.gs` ghi số liệu từng kỳ vào Drive `Bo nho/AppsScript` cho skill better-version-skill đọc: không đổi tên khóa yaml, tên file, tên thư mục, cách đếm (`node --test test/xuat.rieng.test.js` đối chiếu với tuần 2026-W51 thật, chỉ có trên máy).
 - Repo GitHub (TnT15291/life-dashboard) công khai. Không commit Gmail, mã Sheet/Drive/Apps Script, số tiền hay tên việc thật. Các file riêng (`firestore.rules`, `apps-script/CauHinh.gs`, `apps-script/.clasp.json`, `*.rieng.*`) nằm trong .gitignore; đổi cấu trúc thì sửa cả bản mẫu.
 - ThanhQua: VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
@@ -42,4 +43,4 @@ Cần so với Code.gs cũ khi có: nhãn chốt ý tưởng (đang dùng "Chọ
 
 Trợ lý AI: ghi bằng một câu trong hộp Thêm (21/12/2026, `public/js/ghinhanh.js`, tải khi dùng). AI chỉ đề xuất, Tân xem rồi mới lưu. Chỉ gửi đi câu vừa gõ, ngày hôm nay và tên các nhóm; không gửi việc hay số tiền đã ghi. Mới thử bằng câu trả lời giả lập, chưa thử với khóa thật. Claude chọn sẵn Haiku 5.5 cho khóa mới.
 
-Phần gợi ý bỏ, Tân chưa duyệt: hệ đăng nhập nhiều người, lưu báo cáo thành Google Doc, công tắc xuất tự động trong Cài đặt. Hỏi Tân trước khi bỏ hẳn.
+Phần gợi ý bỏ, Tân chưa duyệt: lưu báo cáo thành Google Doc, công tắc xuất tự động trong Cài đặt. Hỏi Tân trước khi bỏ hẳn.

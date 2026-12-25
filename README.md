@@ -28,6 +28,8 @@ Mở http://localhost:5050. App chạy với bộ giả lập và dữ liệu gi
 5. `npx firebase use --add`, chọn dự án vừa tạo.
 6. `npm run deploy`
 
+Thêm người dùng: ghi Gmail của họ (viết thường) vào danh sách `email.lower() in [...]` trong `firestore.rules`, rồi `npm run deploy`. Mỗi người có kho riêng, không thấy dữ liệu của nhau. Người có quyền vào Firebase Console vẫn xem được mọi kho. Bỏ Gmail khỏi danh sách là chặn, dữ liệu của họ không bị xóa.
+
 Trên điện thoại: mở địa chỉ app bằng Chrome, đăng nhập, rồi chọn Thêm vào màn hình chính.
 
 ## File riêng, không có trong repo
@@ -65,7 +67,7 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 - `public/js/xuly.js`: tính toán (hạn, điểm, dàn trải, tiền, sức khỏe).
 - `public/js/tab.js`, `ui.js`, `icon.js`, `app.js`: các màn hình, đồ dùng chung, icon Phosphor, khung app.
 - `public/sw.js`: mở app khi mất mạng.
-- `firestore.rules`: chỉ Gmail của chủ app được đọc ghi.
+- `firestore.rules`: chủ app dùng kho gốc, người được mời chỉ vào được kho của mình.
 - `public/js/caidat.js`: hộp Cài đặt, chỉ tải khi mở.
 - `apps-script/`: chuyển dữ liệu, sao lưu ra Sheet, xuất ra Drive cho Claude.
 - `tools/nap-mau.mjs`: dữ liệu giả.

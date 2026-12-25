@@ -26,7 +26,7 @@ const MAN_HINH = {
   dangMo: () => [h('p', { class: 'mo' }, 'Đang mở')],
   chuaCauHinh: () => [h('h1', {}, 'Chưa nối Firebase'), h('p', {}, 'Điền cấu hình dự án vào public/js/config.js rồi đưa lên lại.')],
   canDangNhap: () => [h('h1', {}, 'Dashboard cá nhân'), h('p', {}, 'Đăng nhập để xem việc của bạn.'), nutDangNhap()],
-  khongQuyen: () => [h('h1', {}, 'Gmail này không có quyền'), h('p', {}, 'App chỉ mở cho Gmail của chủ. Đăng xuất rồi chọn tài khoản khác.'), nutChinh('Đăng xuất', dangXuat)],
+  khongQuyen: () => [h('h1', {}, 'Gmail này chưa được mời'), h('p', {}, 'Nhờ chủ app thêm Gmail này, hoặc đăng xuất rồi chọn tài khoản khác.'), nutChinh('Đăng xuất', dangXuat)],
   loiMang: () => [h('h1', {}, 'Chưa kết nối được'), h('p', {}, 'Kiểm tra mạng rồi thử lại.'), nutChinh('Thử lại', khoiDong)],
   daVao: () => loiDoc ? [h('h1', {}, 'Chưa tải được dữ liệu'), h('p', {}, 'Kiểm tra mạng rồi thử lại.'), nutChinh('Thử lại', taiLai)] : [h('p', { class: 'mo' }, 'Đang lấy dữ liệu')]
 };

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 
 const goc = 'http://' + process.env.FIRESTORE_EMULATOR_HOST + '/v1/projects/demo-dashboard/databases/(default)/documents/';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const ve = (email, email_verified = true) => {
+const ve = (email, email_verified = true, uid = 'u') => {
   const luc = Math.floor(Date.now() / 1000);
-  return b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ sub: 'u', user_id: 'u', aud: 'demo-dashboard', iss: 'https://securetoken.google.com/demo-dashboard', iat: luc, exp: luc + 3600, email, email_verified, firebase: { sign_in_provider: 'google.com', identities: {} } }) + '.';
+  return b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ sub: uid, user_id: uid, aud: 'demo-dashboard', iss: 'https://securetoken.google.com/demo-dashboard', iat: luc, exp: luc + 3600, email, email_verified, firebase: { sign_in_provider: 'google.com', identities: {} } }) + '.';
 };
 const doc = async (trang, token) => (await fetch(goc + trang, { headers: token ? { authorization: 'Bearer ' + token } : {} })).status;
 const ghi = async (trang, token) => (await fetch(goc + trang, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ fields: { Ten: { stringValue: 'x' } } }) })).status;
@@ -22,5 +22,18 @@ test('người khác, email chưa xác minh, chưa đăng nhập đều bị ch�
   assert.equal(await ghi('CongViec', ve('nguoikhac@example.com')), 403);
   assert.equal(await doc('CongViec', ve('chu@example.com', false)), 403);
   assert.equal(await doc('CongViec'), 403);
+});
+test('người được mời chỉ vào được kho của mình', async () => {
+  const k1 = ve('khach@example.com', true, 'k1'), k2 = ve('khach2@example.com', true, 'k2');
+  assert.equal(await ghi('NguoiDung/k1/CongViec', k1), 200);
+  assert.equal(await doc('NguoiDung/k1/CongViec', k1), 200);
+  assert.equal(await doc('CongViec', k1), 403);
+  assert.equal(await ghi('CongViec', k1), 403);
+  assert.equal(await doc('NguoiDung/k1/CongViec', k2), 403);
+  assert.equal(await ghi('NguoiDung/k1/CongViec', k2), 403);
+  assert.equal(await doc('NguoiDung/k1/CongViec', ve('chu@example.com')), 403);
+  assert.equal(await doc('NguoiDung/k1/CongViec', ve('khach@example.com', false, 'k1')), 403);
+  assert.equal(await doc('NguoiDung/la/CongViec', ve('nguoikhac@example.com', true, 'la')), 403);
+  assert.equal(await ghi('NguoiDung/k1/TrangLa', k1), 403);
 });
 test('trang lạ bị chặn cả với chủ app', async () => { assert.equal(await ghi('TrangLa', ve('chu@example.com')), 403); });

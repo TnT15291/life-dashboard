@@ -1,6 +1,6 @@
 // Hộp Cài đặt: giao diện sáng tối, khóa API của AI, xuất ra Drive, tài khoản. Chỉ tải khi bấm Cài đặt.
 // Màu và khóa AI chỉ áp dụng cho máy đang dùng.
-import { DICH_VU_AI, docAI, luuAI, thuKhoaAI, docNen, luuNen, coXuatDrive, xuatDrive, dangXuat } from './api.js';
+import { DICH_VU_AI, docAI, luuAI, thuKhoaAI, docNen, luuNen, coXuatDrive, xuatDrive, laChuApp, dangXuat } from './api.js';
 import { h, homNay, ngayNgan, moHop, hoiLai, chonMot } from './ui.js';
 
 const nut = (chu, lam, lop = 'nut') => h('button', { type: 'button', class: lop, onclick: lam }, chu);
@@ -65,7 +65,7 @@ export function hopCaiDat(tk) {
   moHop('Cài đặt', (dong) => {
     const nen = phanNen();
     nen.addEventListener('input', (e) => e.stopPropagation()); // đổi màu không tính là đang nhập dở
-    return h('div', { class: 'cai-dat' }, nen, phanAI(), tk.daVao ? phanXuat(tk.lanXuat) : '', tk.daVao ? h('div', { class: 'phan-cd' }, h('h3', {}, 'Tài khoản'), h('div', { class: 'hang-nut' },
+    return h('div', { class: 'cai-dat' }, nen, phanAI(), tk.daVao && laChuApp() ? phanXuat(tk.lanXuat) : '', tk.daVao ? h('div', { class: 'phan-cd' }, h('h3', {}, 'Tài khoản'), h('div', { class: 'hang-nut' },
       nut('Lấy dữ liệu mới', () => { dong(); tk.taiLai(); }),
       nut('Đăng xuất', () => {
         dong();
