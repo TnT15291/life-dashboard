@@ -17,13 +17,13 @@ test('chủ app đọc và ghi được, kể cả email viết hoa', async () =
   assert.equal(await ghi('NhatKy', ve('chu@example.com')), 200);
   assert.equal(await ghi('NhatKyNgay', ve('chu@example.com')), 200);
 });
-test('người khác, email chưa xác minh, chưa đăng nhập đều bị chặn', async () => {
+test('kho của chủ app: người khác, email chưa xác minh, chưa đăng nhập đều bị chặn', async () => {
   assert.equal(await doc('CongViec', ve('nguoikhac@example.com')), 403);
   assert.equal(await ghi('CongViec', ve('nguoikhac@example.com')), 403);
   assert.equal(await doc('CongViec', ve('chu@example.com', false)), 403);
   assert.equal(await doc('CongViec'), 403);
 });
-test('người được mời chỉ vào được kho của mình', async () => {
+test('ai đăng nhập Google cũng chỉ vào được kho của mình', async () => {
   const k1 = ve('khach@example.com', true, 'k1'), k2 = ve('khach2@example.com', true, 'k2');
   assert.equal(await ghi('NguoiDung/k1/CongViec', k1), 200);
   assert.equal(await doc('NguoiDung/k1/CongViec', k1), 200);
@@ -33,7 +33,8 @@ test('người được mời chỉ vào được kho của mình', async () => 
   assert.equal(await ghi('NguoiDung/k1/CongViec', k2), 403);
   assert.equal(await doc('NguoiDung/k1/CongViec', ve('chu@example.com')), 403);
   assert.equal(await doc('NguoiDung/k1/CongViec', ve('khach@example.com', false, 'k1')), 403);
-  assert.equal(await doc('NguoiDung/la/CongViec', ve('nguoikhac@example.com', true, 'la')), 403);
+  assert.equal(await doc('NguoiDung/k1/CongViec'), 403);
+  assert.equal(await doc('NguoiDung/la/CongViec', ve('nguoikhac@example.com', true, 'la')), 200);
   assert.equal(await ghi('NguoiDung/k1/TrangLa', k1), 403);
 });
 test('trang lạ bị chặn cả với chủ app', async () => { assert.equal(await ghi('TrangLa', ve('chu@example.com')), 403); });

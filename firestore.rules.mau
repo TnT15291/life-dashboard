@@ -1,5 +1,5 @@
 rules_version = '2';
-// Chủ app dùng kho gốc. Người được mời, mỗi người một kho riêng ở NguoiDung/{uid}. Gmail viết thường.
+// Chủ app dùng kho gốc. Ai đăng nhập bằng Google cũng có một kho riêng ở NguoiDung/{uid}. Gmail chủ app viết thường.
 service cloud.firestore {
   match /databases/{database}/documents {
     function laChuApp() {
@@ -7,11 +7,10 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() == 'gmail-cua-ban@gmail.com';
     }
-    // Thêm người: ghi Gmail vào danh sách này, viết thường, cách nhau dấu phẩy, rồi npm run deploy.
+    // Muốn chỉ mở cho vài người: thêm && request.auth.token.email.lower() in ['a@gmail.com', 'b@gmail.com'].
     function laKhach() {
       return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in [];
+        && request.auth.token.email_verified == true;
     }
     function trangHopLe(trang) {
       return trang in ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKyNgay', 'NhatKy', 'CaiDat', 'LichHomNay'];

@@ -14,7 +14,7 @@ const CHAY_THU = ['localhost', '127.0.0.1'].includes(location.hostname);
 const KHOA_DU_LIEU = 'dashDuLieu', KHOA_HANG_CHO = 'dashHangCho', KHOA_AI = 'dashAI', KHOA_NEN = 'dashNen', KHOA_CHU = 'dashChu';
 
 let duLieu = docLS(KHOA_DU_LIEU), hangCho = docLS(KHOA_HANG_CHO) || [];
-// Người có dữ liệu đang ở trong máy: { uid, kho }. kho là '' với chủ app, 'NguoiDung/<uid>/' với người được mời.
+// Người có dữ liệu đang ở trong máy: { uid, kho }. kho là '' với chủ app, 'NguoiDung/<uid>/' với người khác.
 let chu = docLS(KHOA_CHU), boNghe = null;
 let fs, au, db, auth, trangThai = 'dangMo', dangGui = false, henGui = 0, soLenhDaGhi = 0, dangDoc = null, lucDoc = 0;
 const ngheDuLieu = [], ngheGhi = [], ngheVao = [];
@@ -52,7 +52,7 @@ export async function khoiDong() {
       fs.connectFirestoreEmulator(db, '127.0.0.1', 8085);
     }
     await auth.authStateReady();
-    // Trên máy: mặc định là chủ app, thêm ?khach=1 để thử vai người được mời.
+    // Trên máy: mặc định là chủ app, thêm ?khach=1 để thử vai người dùng khác.
     const vai = location.search === '?khach=1' ? 'khach' : 'chu', email = vai + '@example.com';
     if (CHAY_THU && auth.currentUser?.email !== email) {
       await au.signInWithCredential(auth, au.GoogleAuthProvider.credential(JSON.stringify({ sub: vai, email, email_verified: true })));

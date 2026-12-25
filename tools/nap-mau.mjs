@@ -11,10 +11,9 @@ const goi = async (duong, method, body) => {
   if (!r.ok) throw new Error(duong + ' ' + r.status + ' ' + await r.text());
 };
 
-// Dùng đúng firestore.rules thật, chỉ đổi các Gmail thành email giả.
-const luat = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/(email\.lower\(\) == )'[^']*'/, "$1'" + EMAIL_THU + "'")
-  .replace(/(email\.lower\(\) in )\[[^\]]*\]/, "$1['khach@example.com', 'khach2@example.com']");
-if (!luat.includes(EMAIL_THU) || !luat.includes('khach@example.com')) throw new Error('Không tìm thấy dòng Gmail trong firestore.rules');
+// Dùng đúng firestore.rules thật, chỉ đổi Gmail chủ app thành email giả.
+const luat = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/(email\.lower\(\) == )'[^']*'/, "$1'" + EMAIL_THU + "'");
+if (!luat.includes(EMAIL_THU)) throw new Error('Không tìm thấy dòng Gmail trong firestore.rules');
 await goi('/emulator/v1/projects/' + DU_AN + ':securityRules', 'PUT', { rules: { files: [{ name: 'firestore.rules', content: luat }] } });
 
 const nay = raNgay(new Date()), n = (k) => congNgay(nay, k), thang = nay.slice(0, 7), t2 = thuHai(nay);
