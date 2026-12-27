@@ -2,3 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 *.json.key
+# Khóa tài khoản dịch vụ tải từ Google có tên bất kỳ, nên chặn mọi file json
+*.json
+!package.json
+!package-lock.json

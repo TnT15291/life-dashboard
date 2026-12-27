@@ -38,9 +38,10 @@ test('đăng nhập bằng tài khoản dịch vụ (ký đúng, quyền datasto
 
 test('giao dịch: đọc trong giao dịch, 404 là chưa có, ghi kèm updateMask và điều kiện; ABORTED thì thử lại', async () => {
   const { env } = await moiTruong();
-  let commit = [], lanBegin = 0, choAbort = true;
+  const huy = []; let commit = [], lanBegin = 0, choAbort = true;
   const f = async (url, o = {}) => {
     if (url.includes('oauth2')) return res({ access_token: 'tok', expires_in: 3600 });
+    if (url.endsWith(':rollback')) { huy.push(JSON.parse(o.body).transaction); return res({}); }
     if (url.endsWith(':beginTransaction')) { lanBegin++; return res({ transaction: 'tx' + lanBegin }); }
     if (url.endsWith(':commit')) {
       const b = JSON.parse(o.body); commit.push(b);
@@ -70,4 +71,7 @@ test('giao dịch: đọc trong giao dịch, 404 là chưa có, ghi kèm updateM
   assert.equal(w[1].updateMask, undefined);
   assert.deepEqual(w[1].update.fields.Xong, { booleanValue: false });
   assert.deepEqual(w[2], { delete: 'projects/p1/databases/(default)/documents/Viec/v1' });
+  assert.deepEqual(huy, []);
+  await assert.rejects(kho.giaoDich(async (gd) => { await gd.lay('CongViec', 'a'); throw new Error('tên lệch'); }), /tên lệch/);
+  assert.deepEqual(huy, ['tx3'], 'lệnh bị từ chối phải nhả khóa'); assert.equal(commit.length, 2);
 });

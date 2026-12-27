@@ -69,12 +69,14 @@ export function khoFirestore(env, fetchFn = fetch) {
       for (let lan = 0; ; lan++) {
         const { transaction } = await goi(`${goc}:beginTransaction`, { method: 'POST', body: JSON.stringify({ options: { readWrite: {} } }) });
         const writes = [];
-        const kq = await fn({
+        const huy = () => goi(`${goc}:rollback`, { method: 'POST', body: JSON.stringify({ transaction }) }).catch(() => {}); // không hủy thì dòng đã đọc còn bị khóa, app ghi vào sẽ lỗi
+        let kq;
+        try { kq = await fn({
           lay: async (trang, id) => { const d = await goi(`${ten(trang, id)}?transaction=${encodeURIComponent(transaction)}`, { choPhep404: true }); return d ? tuTruong(d.fields) : null; },
           dat: (trang, id, v) => writes.push({ update: { name: ten(trang, id), fields: raTruong(v) } }),
           capNhat: (trang, id, v) => writes.push({ update: { name: ten(trang, id), fields: raTruong(v) }, updateMask: { fieldPaths: Object.keys(v) }, currentDocument: { exists: true } }),
           xoa: (trang, id) => writes.push({ delete: ten(trang, id) })
-        });
+        }); } catch (e) { await huy(); throw e; }
         try {
           await goi(`${goc}:commit`, { method: 'POST', body: JSON.stringify({ writes, transaction }) });
           return kq;

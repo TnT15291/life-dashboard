@@ -26,7 +26,7 @@ const CONG_CU = [
   },
   {
     name: 'xem_du_lieu',
-    description: 'Đọc các dòng của một trang. Mỗi dòng có _id (dùng khi sửa) và các cột như Sheet cũ. Ngày yyyy-MM-dd, tháng yyyy-MM, tiền là số đồng.',
+    description: 'Đọc các dòng của một trang, dòng thêm sau đứng trước. tong lớn hơn số dòng trả về thì tăng gioiHan hoặc dùng tim. Mỗi dòng có _id (dùng khi sửa) và các cột như Sheet cũ. Ngày yyyy-MM-dd, tháng yyyy-MM, tiền là số đồng.',
     inputSchema: { type: 'object', properties: {
       trang: { type: 'string', enum: TRANG_DOC },
       tim: { type: 'string', description: 'Chỉ lấy dòng có chữ này ở bất kỳ cột nào (không phân biệt hoa thường).' },
@@ -36,12 +36,12 @@ const CONG_CU = [
   },
   {
     name: 'them_dong',
-    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Không thêm vào NhatKy hay CaiDat.',
-    inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_THEM }, dong: { type: 'object' } }, required: ['trang', 'dong'], additionalProperties: false }
+    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3...',
+    inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_THEM }, dong: { type: 'object' }, banThu: { type: 'integer', minimum: 1, description: 'Bản thứ mấy của cùng một nội dung trong ngày, mặc định 1.' } }, required: ['trang', 'dong'], additionalProperties: false }
   },
   {
     name: 'sua_dong',
-    description: 'Sửa vài cột của một dòng. id lấy từ _id; ten là cột đầu hiện tại của dòng, để chắc là đúng dòng. Đổi TrangThai của việc thì dùng cap_nhat_cong_viec.',
+    description: 'Sửa vài cột của một dòng. id lấy từ _id; ten là cột đầu hiện tại của dòng, để chắc là đúng dòng. Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec; chốt ý tưởng thì dùng chot_y_tuong.',
     inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_SUA }, id: { type: 'string' }, ten: { type: 'string' }, thayDoi: { type: 'object' } }, required: ['trang', 'id', 'ten', 'thayDoi'], additionalProperties: false }
   },
   {
@@ -83,6 +83,24 @@ const CONG_CU = [
   }
 ];
 
+// Khuôn từng cột, giống ô nhập trong app. App lọc và cộng theo các khuôn này, nên sai khuôn là dòng biến mất hoặc tính sai.
+const laNgay = (v) => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
+const laGio = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const laSo = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const NGAY = [laNgay, 'ngày có thật, dạng yyyy-MM-dd'], SO = [laSo, 'số không âm (không phải chữ)'];
+const NGUYEN = [(v) => laSo(v) && Number.isInteger(v), 'số nguyên không âm (không phải chữ)'], DIEM = [(v) => Number.isInteger(v) && v >= 1 && v <= 5, 'số từ 1 đến 5'];
+const KHUON = {
+  HanChot: NGAY, NgayXong: NGAY, NgayCham: NGAY, NgayChot: NGAY, Ngay: NGAY,
+  Tuan: [(v) => laNgay(v) && new Date(v + 'T00:00:00Z').getUTCDay() === 1, 'ngày thứ Hai đầu tuần, dạng yyyy-MM-dd'],
+  Thang: [(v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v), 'tháng dạng yyyy-MM'],
+  Gio: [laGio, 'giờ dạng HH:mm'], Xong: [(v) => typeof v === 'boolean', 'true hoặc false'],
+  AnhHuong: DIEM, KhanCap: DIEM, PhuHop: DIEM, CongSuc: DIEM, MucCamXuc: DIEM,
+  SoTien: NGUYEN, SoLanHoan: NGUYEN, Phut: NGUYEN, PhutTruocKhiCoAI: NGUYEN, PhutCoAI: NGUYEN, VanDeDaGiaiQuyet: NGUYEN, YTuongGatBo: NGUYEN,
+  Km: SO, SoLanMoiTuan: SO, GioTapTrungSau: SO
+};
+const trong = (v) => v === null || v === undefined || String(v).trim() === '';
+const DUNG_LENH = 'Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec, để có ngày xong và dòng nhật ký';
+
 function kiemCot(trang, obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new LoiDung('Dữ liệu phải là object theo tên cột');
   const la = Object.keys(obj).filter((k) => !COT[trang].includes(k));
@@ -90,14 +108,33 @@ function kiemCot(trang, obj) {
   Object.entries(obj).forEach(([k, v]) => {
     if (v !== null && typeof v === 'object') throw new LoiDung(`Cột ${k} phải là chữ, số hoặc đúng/sai`);
     if (k === 'UserId' && v) throw new LoiDung('Không đặt UserId');
+    if (trong(v)) { if (k === COT[trang][0]) throw new LoiDung(`Cột ${k} không được để trống`); return; }
+    const kh = trang === 'TaiChinh' && k === 'Loai' ? [(x) => x === 'Thu' || x === 'Chi', '"Thu" hoặc "Chi"'] : KHUON[k];
+    if (kh && !kh[0](v)) throw new LoiDung(`Cột ${k} phải là ${kh[1]}, đang nhận ${JSON.stringify(v)}. Chưa ghi gì.`);
   });
+  if (trang === 'CongViec' && ('NgayXong' in obj || laXong(obj.TrangThai))) throw new LoiDung(DUNG_LENH);
 }
+
+/** Mã dòng tính từ nội dung, nên gọi lại cùng một lệnh thêm (mất phản hồi, thử lại) không ra dòng thứ hai. */
+async function maTheoNoiDung(...x) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(x))));
+  return [...b.slice(0, 10)].map((y) => y.toString(16).padStart(2, '0')).join('');
+}
+/** Việc đã ở đúng trạng thái lệnh muốn đưa tới: không ghi, không thêm NhatKy. */
+const daO = {
+  xong: (d) => d.TrangThai === 'Xong', huy: (d) => d.TrangThai === 'Hủy', molai: (d) => !laXong(d.TrangThai),
+  hoan: (d, l) => d.HanChot === l.hanMoi && (l.gio === undefined || (d.Gio || '') === l.gio)
+};
 
 /** Một lệnh ghi một dòng trong một giao dịch, giống guiLenh trong public/js/api.js. */
 async function ghiLenh(kho, l) {
   return kho.giaoDich(async (gd) => {
     const cu = await gd.lay(l.trang, l.idDong);
-    if (l.loai === 'them') { if (!cu) gd.dat(l.trang, l.idDong, dongDayDu(l.trang, l.dong)); return { _id: l.idDong }; }
+    if (l.loai === 'them') { if (cu) return { _id: l.idDong, daCoSan: true, ...cu }; gd.dat(l.trang, l.idDong, dongDayDu(l.trang, l.dong)); return { _id: l.idDong }; }
+    if (!cu && l.loai === 'xoa') { // gọi lại sau khi đã xóa xong
+      const rac = await gd.lay(THUNG_RAC, l.idDong);
+      if (rac && rac._trang === l.trang && khopDong(l, rac)) return { _id: l.idDong, daCoSan: true, ...rac };
+    }
     if (!cu) throw new LoiDung(`Không thấy dòng ${l.idDong} trong ${l.trang}. Đọc lại bằng xem_du_lieu.`);
     if (!khopDong(l, cu)) throw new LoiDung(`Dòng ${l.idDong} giờ có ${COT[l.trang][0]} là "${cu[COT[l.trang][0]]}", không phải "${l.ten}". Chưa ghi gì.`);
     if (l.loai === 'xoa') { // xóa mềm: chép vào thùng rác rồi xóa, trong cùng giao dịch
@@ -105,6 +142,9 @@ async function ghiLenh(kho, l) {
       gd.xoa(l.trang, l.idDong);
       return { _id: l.idDong, _trang: l.trang, ...cu };
     }
+    if (daO[l.loai]?.(cu, l)) return { _id: l.idDong, daCoSan: true, ...cu };
+    if (l.loai === 'sua' && l.trang === 'CongViec' && 'TrangThai' in l.dong && laXong(cu.TrangThai)) throw new LoiDung(DUNG_LENH);
+    if (l.loai === 'hoan') l.soLanHoan = (Number(cu.SoLanHoan) || 0) + 1; // đếm trong giao dịch, để không mất lần hoãn vừa ghi từ app
     const doi = CACH_AP_DUNG[l.loai](cu, l);
     if (l.loai === 'hoan' && l.gio !== undefined) doi.Gio = l.gio;
     gd.capNhat(l.trang, l.idDong, doi);
@@ -143,7 +183,7 @@ async function goiCongCu(kho, ten, a = {}, taoId) {
     }
     case 'xem_du_lieu': {
       if (!TRANG_DOC.includes(a.trang)) throw new LoiDung('Trang không hợp lệ. Có: ' + TRANG_DOC.join(', '));
-      let ds = await kho.docTrang(a.trang);
+      let ds = (await kho.docTrang(a.trang)).reverse();
       if (a.tim) { const t = String(a.tim).toLowerCase(); ds = ds.filter((d) => Object.values(d).some((v) => String(v).toLowerCase().includes(t))); }
       const n = Math.min(Math.max(Number(a.gioiHan) || 100, 1), 500);
       return { trang: a.trang, tong: ds.length, dong: ds.slice(0, n), cot: COT[a.trang] };
@@ -153,23 +193,25 @@ async function goiCongCu(kho, ten, a = {}, taoId) {
       kiemCot(a.trang, a.dong);
       const dau = COT[a.trang][0];
       if (String(a.dong[dau] ?? '').trim() === '') throw new LoiDung(`Thiếu cột ${dau}`);
-      const l = lenh({ loai: 'them', trang: a.trang, dong: { ...a.dong, UserId: '' } }); l.idDong = l.id;
+      const dong = dongDayDu(a.trang, { ...a.dong, UserId: '' });
+      const l = lenh({ loai: 'them', trang: a.trang, dong, idDong: await maTheoNoiDung(a.trang, ngay, Number(a.banThu) || 1, COT[a.trang].map((c) => dong[c])) });
       return { daThem: await ghiLenh(kho, l) };
     }
     case 'sua_dong': {
       if (!TRANG_SUA.includes(a.trang)) throw new LoiDung('Không sửa được trang này');
       kiemCot(a.trang, a.thayDoi);
       if (!Object.keys(a.thayDoi).length) throw new LoiDung('thayDoi trống');
+      if (a.trang === 'YTuong' && ('TrangThai' in a.thayDoi || 'NgayChot' in a.thayDoi)) throw new LoiDung('Chốt ý tưởng thì dùng chot_y_tuong');
       return { daSua: await ghiLenh(kho, lenh({ loai: 'sua', trang: a.trang, idDong: a.id, ten: a.ten, dong: a.thayDoi })) };
     }
     case 'cap_nhat_cong_viec': {
       if (!['xong', 'hoan', 'huy', 'molai'].includes(a.hanhDong)) throw new LoiDung('hanhDong phải là xong, hoan, huy hoặc molai');
       const l = lenh({ loai: a.hanhDong, trang: 'CongViec', idDong: a.id, ten: a.ten, ghiChu: a.ghiChu ? 'Claude: ' + a.ghiChu : 'Claude' });
       if (a.hanhDong === 'hoan') {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(a.hanMoi || '')) throw new LoiDung('Hoãn cần hanMoi dạng yyyy-MM-dd');
-        const cu = (await kho.docTrang('CongViec')).find((d) => d._id === a.id);
-        l.hanMoi = a.hanMoi; l.soLanHoan = (Number(cu?.SoLanHoan) || 0) + 1;
-        if (a.gio !== undefined) l.gio = a.gio;
+        if (!laNgay(a.hanMoi)) throw new LoiDung('Hoãn cần hanMoi là ngày có thật, dạng yyyy-MM-dd');
+        if (!trong(a.gio) && !laGio(a.gio)) throw new LoiDung('gio phải dạng HH:mm');
+        l.hanMoi = a.hanMoi;
+        if (a.gio !== undefined) l.gio = a.gio ?? '';
       }
       return { daCapNhat: await ghiLenh(kho, l) };
     }
@@ -205,7 +247,7 @@ async function goiCongCu(kho, ten, a = {}, taoId) {
 /** Xử lý một tin JSON-RPC. Trả null với thông báo (không có id). */
 export async function xuLyTin(kho, tin, taoId) {
   const traLoi = (result) => ({ jsonrpc: '2.0', id: tin.id, result });
-  const loi = (code, message) => ({ jsonrpc: '2.0', id: tin.id ?? null, error: { code, message } });
+  const loi = (code, message) => ({ jsonrpc: '2.0', id: tin?.id ?? null, error: { code, message } });
   if (!tin || tin.jsonrpc !== '2.0' || typeof tin.method !== 'string') return loi(-32600, 'Invalid Request');
   if (tin.id === undefined) return null;
   switch (tin.method) {

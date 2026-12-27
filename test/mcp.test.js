@@ -132,3 +132,54 @@ test('xoa_dong chuyển vào thùng rác, tên lệch thì không xóa, khôi ph
   assert.equal(k.kho.ThungRac.size, 0);
   assert.equal((await cc(k, 'khoi_phuc_dong', { id: 'a' })).isError, true);
 });
+
+test('gọi lại cùng một lệnh không ghi hai lần', async () => {
+  const k = mau(), chi = { trang: 'TaiChinh', dong: { Thang: '2026-12', Loai: 'Chi', SoTien: 30000, ChiTiet: 'Cà phê' } };
+  const truoc = k.kho.TaiChinh.size;
+  await cc(k, 'them_dong', chi);
+  assert.equal((await cc(k, 'them_dong', { ...chi, dong: { ChiTiet: 'Cà phê', SoTien: 30000, Loai: 'Chi', Thang: '2026-12' } })).structuredContent.daThem.daCoSan, true, 'đổi thứ tự cột vẫn là một');
+  assert.equal(k.kho.TaiChinh.size, truoc + 1);
+  await cc(k, 'them_dong', { ...chi, banThu: 2 }); await cc(k, 'them_dong', { ...chi, banThu: 2 });
+  assert.equal(k.kho.TaiChinh.size, truoc + 2, 'cố ý thêm bản thứ hai');
+  const viec = (them) => cc(k, 'cap_nhat_cong_viec', { id: 'a', ten: 'Nộp báo cáo', ...them });
+  for (const them of [{ hanhDong: 'hoan', hanMoi: '2026-12-31' }, { hanhDong: 'xong' }, { hanhDong: 'molai' }, { hanhDong: 'huy' }]) { await viec(them); assert.equal((await viec(them)).structuredContent.daCapNhat.daCoSan, true); }
+  assert.equal(k.kho.NhatKy.size, 4); assert.equal(k.kho.CongViec.get('a').SoLanHoan, 2);
+  const xoa = { trang: 'CongViec', id: 'a', ten: 'Nộp báo cáo' };
+  await cc(k, 'xoa_dong', xoa); assert.equal((await cc(k, 'xoa_dong', xoa)).isError, false);
+  assert.equal((await cc(k, 'xoa_dong', { ...xoa, ten: 'Tên khác' })).isError, true);
+});
+
+test('giá trị sai khuôn bị từ chối, không ghi gì', async () => {
+  const k = mau(), truoc = JSON.stringify(Object.entries(k.kho).map(([t, m]) => [t, [...m]]));
+  const sua = (thayDoi) => ['sua_dong', { trang: 'CongViec', id: 'a', ten: 'Nộp báo cáo', thayDoi }], them = (trang, dong) => ['them_dong', { trang, dong }];
+  const hoan = (x) => ['cap_nhat_cong_viec', { id: 'a', ten: 'Nộp báo cáo', hanhDong: 'hoan', ...x }];
+  for (const [ten, a] of [
+    sua({ HanChot: '30/12/2026' }), sua({ HanChot: '2026-02-30' }), sua({ Gio: '25:00' }), sua({ Ten: ' ' }), sua({ Ten: null }), sua({ TrangThai: 'Xong' }), sua({ TrangThai: 'huỷ' }), sua({ NgayXong: '2026-12-01' }),
+    hoan({ hanMoi: '2026-13-45' }), hoan({ hanMoi: '2026-12-30', gio: '8h' }),
+    ['sua_dong', { trang: 'CongViec', id: 'b', ten: 'Việc xong rồi', thayDoi: { TrangThai: 'Chưa làm' } }],
+    ['sua_dong', { trang: 'YTuong', id: 'y', ten: 'Ý tưởng A', thayDoi: { TrangThai: 'Gạt bỏ' } }],
+    them('CongViec', { Ten: 'x', TrangThai: 'Xong' }), them('TaiChinh', { Thang: '12/2026', Loai: 'Chi', SoTien: 1 }),
+    them('TaiChinh', { Thang: '2026-12', Loai: 'Chi', SoTien: '50.000' }), them('TaiChinh', { Thang: '2026-12', Loai: 'chi', SoTien: 1 }), them('TaiChinh', { Thang: '2026-12', SoTien: -1 }),
+    them('NhatKyNgay', { Ngay: homNay, MucCamXuc: 6 }), them('ThanhQua', { Tuan: '2026-12-22' }), them('Viec', { Ten: 'x', Xong: 'true' })
+  ]) assert.equal((await cc(k, ten, a)).isError, true, JSON.stringify(a));
+  assert.equal(JSON.stringify(Object.entries(k.kho).map(([t, m]) => [t, [...m]])), truoc);
+  for (const [ten, a] of [sua({ HanChot: '', Gio: '', TrangThai: 'Đang làm' }), them('ThanhQua', { Tuan: '2026-12-21', GioTapTrungSau: 2.5 }), them('SucKhoe', { Ngay: '2026-12-27', Loai: 'Chạy', Km: 5.2 })]) assert.equal((await cc(k, ten, a)).isError, false, JSON.stringify(a));
+});
+
+test('xem_du_lieu: quá giới hạn thì giữ dòng mới nhất', async () => {
+  const k = khoGia({ GioTietKiem: Array.from({ length: 105 }, (_, i) => ({ _id: 'g' + i, Viec: 'g' + i })) });
+  const kq = (await cc(k, 'xem_du_lieu', { trang: 'GioTietKiem' })).structuredContent;
+  assert.equal(kq.tong, 105); assert.equal(kq.dong.length, 100); assert.equal(kq.dong[0].Viec, 'g104');
+});
+
+test('SoLanHoan đếm theo dòng đọc trong giao dịch', async () => {
+  const k = mau(), gd = k.giaoDich;
+  k.giaoDich = (fn) => { k.kho.CongViec.get('a').SoLanHoan = 5; return gd(fn); }; // app vừa hoãn ngay trước giao dịch
+  await cc(k, 'cap_nhat_cong_viec', { id: 'a', ten: 'Nộp báo cáo', hanhDong: 'hoan', hanMoi: '2026-12-31' });
+  assert.equal(k.kho.CongViec.get('a').SoLanHoan, 6);
+});
+
+test('nội dung null trả lỗi JSON-RPC, không văng', async () => {
+  assert.equal((await goi(mau(), null)).body.error.code, -32600);
+  assert.equal((await goi(mau(), [null])).body[0].error.code, -32600);
+});
