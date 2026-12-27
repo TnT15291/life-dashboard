@@ -83,6 +83,7 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 - `public/sw.js`: mở app khi mất mạng.
 - `firestore.rules`: chủ app dùng kho gốc, người khác chỉ vào được kho của mình.
 - `public/js/caidat.js`: hộp Cài đặt, chỉ tải khi mở.
+- `public/js/baocao.js`: báo cáo năm (Bản thân > Báo cáo), so với năm trước, chỉ tải khi mở.
 - `apps-script/`: chuyển dữ liệu, sao lưu ra Sheet, xuất ra Drive cho Claude.
 - `mcp-worker/`: máy chủ MCP cho Claude trên Cloudflare Workers (`src/mcp.js` công cụ, `src/firestore.js` Firestore REST, `src/index.js` khóa và HTTP).
 - `tools/nap-mau.mjs`: dữ liệu giả.

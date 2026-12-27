@@ -17,6 +17,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - Repo GitHub (TnT15291/life-dashboard) công khai. Không commit Gmail, mã Sheet/Drive/Apps Script, số tiền hay tên việc thật. Các file riêng (`firestore.rules`, `apps-script/CauHinh.gs`, `apps-script/.clasp.json`, `*.rieng.*`) nằm trong .gitignore; đổi cấu trúc thì sửa cả bản mẫu.
 - ThanhQua: VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
 - Nhật ký (21/12/2026) là collection `NhatKyNgay`, phần con của Bản thân. Khác `NhatKy` (lịch sử Xong, Hoãn, Hủy). MucCamXuc là số 1 đến 5, tên mức ở `MUC_CAM_XUC` trong `xuly.js`; ViTri không bắt buộc. Sao lưu tự tạo trang Sheet khi đã có dòng (`TRANG_TU_TAO` trong `DongBo.gs`).
+- Báo cáo năm (27/12/2026): `baocao.js`, tải khi dùng, phần con của Bản thân. Dữ liệu chính chỉ giữ 90 ngày đến 1 năm nên báo cáo tải riêng hai năm bằng `docHaiNam`, giữ trong bộ nhớ 30 phút, không lưu vào máy. Năm đang chạy so với cùng kỳ năm trước; năm trước ghi thiếu hơn một phần tư đầu kỳ thì không khen chê số đếm. Cách đếm giống `taoBoNho_` trong `XuatBoNho.gs`, đổi thì đổi cả hai.
 - Khóa API của AI (Claude, Gemini, DeepSeek, ChatGPT) chỉ nằm trong localStorage của máy, khóa `dashAI`. Không ghi vào Firestore hay trang CaiDat, vì sẽ bị sao lưu ra Sheet. Trình duyệt gọi thẳng dịch vụ, mọi lệnh gọi ở `api.js`.
 - Dùng Firestore Lite, không dùng bản đầy đủ (vượt ngân sách dung lượng).
 - Trên localhost app luôn dùng bộ giả lập và dữ liệu giả.
@@ -40,7 +41,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 Đã lên https://life-dashboard-b53e1.web.app (20/12/2026). Đưa bản mới: `npm run deploy`; script Sheet: `clasp push` trong `apps-script/`.
 Xuất Drive: đã đẩy script và mở địa chỉ web app (21/12/2026), chờ Tân chạy `batXuat` để cấp quyền; trước đó địa chỉ trả 403.
 Đã chuyển 40 dòng từ Sheet lên Firestore (21/12/2026), không chạy lại `chuyenSheetSangFirestore`. Từ lúc này app mới là nơi nhập chính.
-Còn lại: Tân bật sao lưu ra Sheet (`batSaoLuu`), đo tốc độ trên Android; lịch hôm nay (LichHomNay); tab Báo cáo và in; quy tắc ghi cho Claude.
+Còn lại: Tân bật sao lưu ra Sheet (`batSaoLuu`), đo tốc độ trên Android; lịch hôm nay (LichHomNay); in báo cáo; quy tắc ghi cho Claude.
 Cần so với Code.gs cũ khi có: nhãn chốt ý tưởng (đang dùng "Chọn làm", "Gạt bỏ"), tên nhóm ưu tiên, cách tính dàn trải.
 
 Trợ lý AI: ghi bằng một câu trong hộp Thêm (21/12/2026, `public/js/ghinhanh.js`, tải khi dùng). AI chỉ đề xuất, Tân xem rồi mới lưu. Chỉ gửi đi câu vừa gõ, ngày hôm nay và tên các nhóm; không gửi việc hay số tiền đã ghi. Mới thử bằng câu trả lời giả lập, chưa thử với khóa thật. Claude chọn sẵn Haiku 5.5 cho khóa mới.

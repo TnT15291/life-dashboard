@@ -16,6 +16,7 @@ const KHOA_DU_LIEU = 'dashDuLieu', KHOA_HANG_CHO = 'dashHangCho', KHOA_AI = 'das
 let duLieu = docLS(KHOA_DU_LIEU), hangCho = docLS(KHOA_HANG_CHO) || [];
 // Người có dữ liệu đang ở trong máy: { uid, kho }. kho là '' với chủ app, 'NguoiDung/<uid>/' với người khác.
 let chu = docLS(KHOA_CHU), boNghe = null;
+let haiNam = null; // dữ liệu báo cáo năm, chỉ giữ trong bộ nhớ: { nguoi, nam, luc, trang }
 let fs, au, db, auth, trangThai = 'dangMo', dangGui = false, henGui = 0, soLenhDaGhi = 0, dangDoc = null, lucDoc = 0;
 const ngheDuLieu = [], ngheGhi = [], ngheVao = [];
 
@@ -27,7 +28,7 @@ const phatGhi = (loi = null) => phat(ngheGhi, { conCho: hangCho.length, dangGui,
 const trangCua = (kho, t) => fs.collection(db, kho + t);
 /** Bỏ dữ liệu, lệnh chờ và khóa AI của người trước khỏi máy này. */
 function xoaMay() {
-  chu = null; duLieu = null; hangCho = []; dangDoc = null;
+  chu = null; duLieu = null; hangCho = []; dangDoc = null; haiNam = null;
   [KHOA_DU_LIEU, KHOA_HANG_CHO, KHOA_AI, KHOA_CHU].forEach((k) => localStorage.removeItem(k));
   phatGhi(); phatDuLieu(false);
 }
@@ -117,15 +118,16 @@ function cauHoi() {
     NhatKy: [fs.query(c('NhatKy'), fs.orderBy('ThoiGian', 'desc'), fs.limit(100))]
   };
 }
-async function docHet() {
+async function docTrang(cauHoi) {
   const trang = {};
-  await Promise.all(Object.entries(cauHoi()).map(async ([ten, ds]) => {
+  await Promise.all(Object.entries(cauHoi).map(async ([ten, ds]) => {
     const m = new Map();
     (await Promise.all(ds.map((q) => fs.getDocs(q)))).forEach((kq) => kq.docs.forEach((d) => m.set(d.id, { ...d.data(), _id: d.id })));
     trang[ten] = [...m.values()];
   }));
-  return { trang, docLuc: new Date().toISOString() };
+  return trang;
 }
+const docHet = async () => ({ trang: await docTrang(cauHoi()), docLuc: new Date().toISOString() });
 
 export function lamMoi() {
   if (trangThai !== 'daVao') return Promise.reject(new Error('Chưa đăng nhập'));
@@ -150,6 +152,33 @@ export function lamMoi() {
 /** Làm mới nếu dữ liệu đã cũ hơn số phút này. */
 export function lamMoiNeuCu(phut) { if (trangThai === 'daVao' && Date.now() - lucDoc > phut * 6e4) lamMoi().catch((e) => console.warn(e)); }
 
+/* ---------- Báo cáo năm ---------- */
+
+/** Dữ liệu năm nam và năm trước đó nếu đã tải: { trang, luc }, luc là lúc tải (ms). Chưa tải thì null. */
+export const layHaiNam = (nam) => haiNam?.nguoi === chu && haiNam?.nam === nam ? haiNam : null;
+/** Tải hai năm, chỉ gọi khi mở báo cáo. ThanhQua và YTuong đã có đủ trong dữ liệu chính. */
+export async function docHaiNam(nam) {
+  if (trangThai !== 'daVao') throw Object.assign(new Error('Chưa đăng nhập'), { chuaVao: true });
+  const nguoi = chu, tu = nam - 1 + '-01-01', den = nam + 1 + '-01-01';
+  const trong = (t, cot, a = tu, b = den) => fs.query(trangCua(nguoi.kho, t), fs.where(cot, '>=', a), fs.where(cot, '<', b));
+  const hoi = {
+    CongViec: [fs.query(trangCua(nguoi.kho, 'CongViec'), fs.where('TrangThai', 'not-in', ['Xong', 'Hủy'])), trong('CongViec', 'HanChot'), trong('CongViec', 'NgayXong')], // việc đang mở: để bấm Xong là báo cáo đếm ngay
+    TaiChinh: [trong('TaiChinh', 'Thang', tu.slice(0, 7), den.slice(0, 7))],
+    SucKhoe: [trong('SucKhoe', 'Ngay')], NhatKyNgay: [trong('NhatKyNgay', 'Ngay')], NhatKy: [trong('NhatKy', 'ThoiGian')]
+  };
+  try {
+    let trang, truoc;
+    do { truoc = soLenhDaGhi; trang = await docTrang(hoi); } while (truoc !== soLenhDaGhi && chu === nguoi);
+    if (chu !== nguoi) return;
+    const moi = { nguoi, nam, luc: Date.now(), trang };
+    hangCho.forEach((l) => apDungLenh(moi, l));
+    haiNam = moi;
+  } catch (e) {
+    if (chu === nguoi && e.code === 'permission-denied') datTrangThai('khongQuyen');
+    throw e;
+  }
+}
+
 /* ---------- Ghi ---------- */
 
 /** f({ conCho, dangGui, loi }) báo tình trạng hàng chờ ghi. */
@@ -166,6 +195,7 @@ export function ghi(lenh) {
   if (chu) luuLS(KHOA_CHU, chu);
   hangCho.push(l); luuLS(KHOA_HANG_CHO, hangCho);
   apDungLenh(duLieu, l); luuLS(KHOA_DU_LIEU, duLieu);
+  if (haiNam) apDungLenh(haiNam, l);
   phatDuLieu(false); phatGhi(); guiHangCho();
 }
 
@@ -204,7 +234,7 @@ async function guiHangCho() {
         henGui = setTimeout(guiHangCho, Math.min(6e4, 2000 * 2 ** l.lanThu)); // chậm dần, tối đa 1 phút
         break;
       }
-      docLai = true; // lệnh không thể ghi: bỏ khỏi hàng và lấy lại dữ liệu đúng
+      docLai = true; haiNam = null; // lệnh không thể ghi: bỏ khỏi hàng và lấy lại dữ liệu đúng
     }
     if (hangCho[0] !== l) continue; // đã đổi người trong lúc gửi
     soLenhDaGhi++; hangCho.shift(); luuLS(KHOA_HANG_CHO, hangCho); phatGhi(loi);

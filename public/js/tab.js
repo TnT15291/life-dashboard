@@ -1,7 +1,7 @@
 // Nội dung các màn hình. Mỗi hàm nhận dữ liệu và trả về phần tử; khung và điều hướng ở app.js.
 import * as x from './xuly.js';
 import { COT } from './lenh.js';
-import { ghi, aiDangDung } from './api.js';
+import { ghi, aiDangDung, layHaiNam, docHaiNam } from './api.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, thuNgan, ngayNgan, tien, soVN, hanDoc, thongBao, moHop, hoiLai, bieuMau, hopHoan, BIEU_MAU } from './ui.js';
 
@@ -292,6 +292,28 @@ function manNhatKy(dl) {
   ];
 }
 
+/* ---------- Bản thân: báo cáo năm ---------- */
+
+let namXem = 0, baoCao = null, dangTaiNam = false, loiNam = ''; // baoCao: module baocao.js, tải khi dùng
+function taiNam(nam) {
+  dangTaiNam = true;
+  Promise.all([import('./baocao.js'), docHaiNam(nam)]).then(([m]) => { baoCao = m; return true; }, (e) => {
+    if (e.chuaVao && navigator.onLine) return false; // đang đăng nhập: vào xong app tự vẽ lại rồi tải
+    console.warn(e);
+    loiNam = e.hetLuot ? e.message + '.' : 'Chưa lấy được số liệu cả năm. Kiểm tra mạng rồi thử lại.';
+    return true;
+  }).then((ve) => { dangTaiNam = false; if (ve) veLai(); });
+}
+function manBaoCao(dl) {
+  const nay = homNay(), namNay = Number(nay.slice(0, 4));
+  namXem ||= nay.slice(5, 7) === '01' ? namNay - 1 : namNay; // tháng 1 là lúc nhìn lại năm vừa qua
+  const co = layHaiNam(namXem);
+  if ((!co || Date.now() - co.luc > 18e5) && !dangTaiNam && !loiNam) taiNam(namXem);
+  if (co && baoCao) return baoCao.veBaoCao(baoCao.xuLyNam({ ...co.trang, YTuong: dl.trang.YTuong, ThanhQua: dl.trang.ThanhQua }, namXem, x.raNgayGio(new Date())), namNay, (n) => { namXem += n; loiNam = ''; veLai(); });
+  return loiNam ? [h('p', { class: 'trong', role: 'alert' }, loiNam), h('div', {}, h('button', { type: 'button', class: 'nut-chinh', onclick: () => { loiNam = ''; veLai(); } }, 'Thử lại'))]
+    : [h('p', { class: 'mo', role: 'status' }, 'Đang lấy số liệu năm ' + namXem + ' và ' + (namXem - 1))];
+}
+
 /** Mã màn hình là phần sau dấu # của địa chỉ. them: biểu mẫu mở sẵn khi bấm Thêm.
  *  Điện thoại hiện 5 mục, mục đầu (Tổng quan) nằm giữa thanh, mỗi mục có thể có phần con; máy tính hiện thẳng mọi phần (tenMay, icon của từng phần). */
 export const MUC = [
@@ -302,5 +324,6 @@ export const MUC = [
   { ma: 'ytuong', ten: 'Ý tưởng', icon: 'lightbulb', man: [{ ma: 'ytuong', ten: 'Ý tưởng', icon: 'lightbulb', ve: manYTuong, them: 'YTuong' }] },
   { ma: 'tien', ten: 'Tiền', icon: 'wallet', man: [{ ma: 'tien', ten: 'Tiền', icon: 'wallet', ve: manTien, them: 'TaiChinh' }] },
   { ma: 'banthan', ten: 'Bản thân', icon: 'user-circle', man: [{ ma: 'suckhoe', ten: 'Sức khỏe', icon: 'heartbeat', ve: manSucKhoe, them: 'SucKhoe' }, { ma: 'ketqua', ten: 'Kết quả', icon: 'trophy', ve: manKetQua, them: 'ThanhQua' },
-    { ma: 'nhatky', ten: 'Nhật ký', icon: 'notebook', ve: manNhatKy, them: 'NhatKyNgay' }] }
+    { ma: 'nhatky', ten: 'Nhật ký', icon: 'notebook', ve: manNhatKy, them: 'NhatKyNgay' },
+    { ma: 'baocao', ten: 'Báo cáo', tenMay: 'Báo cáo năm', icon: 'chart-bar', ve: manBaoCao, them: 'CongViec' }] }
 ];

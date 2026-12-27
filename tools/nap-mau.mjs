@@ -57,6 +57,14 @@ const MAU = {
   NhatKy: [{ ThoiGian: n(-3) + ' 16:20', HanhDong: 'Xong', Ten: 'Nộp phiếu xã C', Nhom: 'Khảo sát', DiaBan: 'Xã C', HanCu: n(-3) }],
   CaiDat: [['NguongLamGap', 15], ['NguongLenLich', 6], ['SoNgayBaoDo', 3], ['PhutLamMoi', 5]].map(([Ten, GiaTri]) => ({ Ten, GiaTri }))
 };
+// Năm trước, để thử báo cáo năm.
+const namTruoc = Number(nay.slice(0, 4)) - 1, luiNam = (thg, ng) => namTruoc + '-' + String(thg).padStart(2, '0') + '-' + String(ng).padStart(2, '0');
+for (let m = 1; m <= 12; m++) {
+  MAU.TaiChinh.push(...[['Thu', 'Lương', 11000000], ['Chi', 'Chi phí sinh hoạt', 4500000], ['Chi', 'Ăn uống', 2100000], ['Chi', 'Giải trí', 500000]].map(([Loai, Nhom, SoTien]) => ({ Thang: luiNam(m, 1).slice(0, 7), Loai, Nhom, SoTien })));
+  MAU.CongViec.push({ Ten: 'Báo cáo tháng ' + m + '/' + namTruoc, Nhom: 'Báo cáo', HanChot: luiNam(m, 20), TrangThai: 'Xong', NgayXong: luiNam(m, m % 3 ? 19 : 22), SoLanHoan: 0 });
+  MAU.SucKhoe.push({ Ngay: luiNam(m, 10), Loai: 'Chạy bộ', Km: 3, Phut: 25 });
+  MAU.NhatKyNgay.push({ Ngay: luiNam(m, 15), Gio: '20:00', HoatDong: 'Đọc sách', CamXuc: 'Bình yên', MucCamXuc: 3 });
+}
 const giaTri = (v) => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { doubleValue: v } : { stringValue: String(v) };
 const goc = 'projects/' + DU_AN + '/databases/(default)/documents';
 const writes = Object.entries(MAU).flatMap(([t, ds]) => ds.map((d, i) => ({
