@@ -60,6 +60,20 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 3. Mở dự án Apps Script, chạy `batXuat`, cho phép quyền Drive. Hàm này xuất ngay một lần rồi tự xuất mỗi tối khoảng 21:05. Tắt bằng `tatXuat`.
 4. Trong dự án Apps Script của dashboard **cũ**: xóa lịch xuất bộ nhớ, vì hai nơi ghi cùng một file.
 
+## Cho Claude đọc và ghi (máy chủ MCP trên Cloudflare Workers, làm một lần)
+
+`mcp-worker/` là một Cloudflare Worker (gói miễn phí, 100.000 lượt gọi mỗi ngày) làm máy chủ MCP. Claude thêm nó làm connector tùy chỉnh, rồi đọc ghi thẳng Firestore của chủ app: xem tổng quan, đọc từng trang, thêm dòng, sửa dòng, xong, hoãn, hủy, mở lại việc, chốt ý tưởng, xóa và khôi phục. Xóa là chuyển dòng vào collection `ThungRac` (app không thấy), khôi phục được. Sửa và xóa luôn kèm mã dòng và tên hiện tại, lệch thì không ghi. Firebase vẫn ở gói Spark.
+
+1. **Tài khoản dịch vụ:** Google Cloud Console, chọn dự án Firebase của bạn > IAM & Admin > Service Accounts > Create service account, tên `dashboard-mcp`, vai trò **Cloud Datastore User**. Vào tài khoản đó > Keys > Add key > JSON, file tải về là thông tin đăng nhập: không dán vào chat, không commit.
+2. **Cloudflare:** tạo tài khoản miễn phí.
+3. Trong `mcp-worker/`: `npm install`, điền `FIREBASE_PROJECT_ID` trong `wrangler.toml`, rồi `npx wrangler login`.
+4. Tạo khóa connector: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`, rồi `npx wrangler secret put MCP_KHOA` và dán chuỗi đó.
+5. Đưa file JSON vào Worker (PowerShell): `Get-Content <đường dẫn file>.json -Raw | npx wrangler secret put GOOGLE_SA_KEY`. Xong thì xóa file JSON khỏi máy.
+6. `npm run deploy`. Wrangler in ra địa chỉ dạng `https://dashboard-mcp.<tên>.workers.dev`.
+7. Trên Claude: Cài đặt > Connectors > Add custom connector, địa chỉ `https://dashboard-mcp.<tên>.workers.dev/<khóa ở bước 4>`.
+
+Địa chỉ connector chứa khóa: ai có nó là đọc ghi được dữ liệu của bạn. Lộ thì làm lại bước 4 và 6 rồi sửa địa chỉ connector. Worker gói kèm `public/js/lenh.js` khi deploy, nên app và Claude đổi dữ liệu theo cùng một cách; sửa lenh.js thì deploy lại Worker.
+
 ## Cấu trúc
 
 - `public/js/api.js`: chỗ duy nhất đọc ghi dữ liệu và đăng nhập.
@@ -70,4 +84,5 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 - `firestore.rules`: chủ app dùng kho gốc, người khác chỉ vào được kho của mình.
 - `public/js/caidat.js`: hộp Cài đặt, chỉ tải khi mở.
 - `apps-script/`: chuyển dữ liệu, sao lưu ra Sheet, xuất ra Drive cho Claude.
+- `mcp-worker/`: máy chủ MCP cho Claude trên Cloudflare Workers (`src/mcp.js` công cụ, `src/firestore.js` Firestore REST, `src/index.js` khóa và HTTP).
 - `tools/nap-mau.mjs`: dữ liệu giả.

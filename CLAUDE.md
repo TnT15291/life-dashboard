@@ -21,6 +21,8 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - Dùng Firestore Lite, không dùng bản đầy đủ (vượt ngân sách dung lượng).
 - Trên localhost app luôn dùng bộ giả lập và dữ liệu giả.
 
+- Máy chủ MCP cho Claude (27/12/2026): `mcp-worker/`, Cloudflare Workers gói miễn phí (Tân không muốn gói Blaze). Đọc ghi Firestore qua REST bằng tài khoản dịch vụ vai trò Cloud Datastore User (secret `GOOGLE_SA_KEY`); khóa connector ở secret `MCP_KHOA`, nằm trong đường dẫn, sai khóa trả 404. Chỉ kho chủ app (collection gốc). Xóa là xóa mềm: chép dòng vào collection `ThungRac` (kèm `_trang`, `_xoaLuc`) rồi xóa, trong một giao dịch; `khoi_phuc_dong` đưa về. `ThungRac` không có trong firestore.rules nên app không đọc được. Mọi lệnh ghi khác đi qua `CACH_AP_DUNG`, `dongNhatKy`, `khopDong` của `public/js/lenh.js` (wrangler gói kèm). Tài khoản dịch vụ bỏ qua firestore.rules, nên giới hạn cột và trang nằm ở `src/mcp.js`. Giữ mỗi lượt gọi dưới 10 ms CPU (gói miễn phí). Thêm công cụ thì thêm bài trong `test/mcp.test.js`.
+
 ## Ngân sách tốc độ (đo trên Android, 4G)
 - Hiện dữ liệu lần trước: dưới 1 giây. Dữ liệu mới: dưới 2 giây.
 - Bấm Xong, Hoãn: màn hình đổi ngay; lưu xong dưới 2 giây.
