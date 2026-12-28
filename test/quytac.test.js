@@ -37,4 +37,13 @@ test('ai đăng nhập Google cũng chỉ vào được kho của mình', async 
   assert.equal(await doc('NguoiDung/la/CongViec', ve('nguoikhac@example.com', true, 'la')), 200);
   assert.equal(await ghi('NguoiDung/k1/TrangLa', k1), 403);
 });
+test('thùng rác: chủ app chỉ chép vào được, không đọc, không xóa; khách không vào được', async () => {
+  const goiRac = async (method, email) => (await fetch(goc + 'ThungRac/r1', { method, headers: { authorization: 'Bearer ' + ve(email), 'content-type': 'application/json' }, body: method === 'PATCH' ? JSON.stringify({ fields: { Ten: { stringValue: 'x' } } }) : undefined })).status;
+  assert.equal(await goiRac('PATCH', 'chu@example.com'), 200);
+  assert.equal(await goiRac('PATCH', 'chu@example.com'), 200);
+  assert.equal(await goiRac('GET', 'chu@example.com'), 403);
+  assert.equal(await goiRac('DELETE', 'chu@example.com'), 403);
+  assert.equal(await goiRac('PATCH', 'khach@example.com'), 403);
+  assert.equal(await ghi('NguoiDung/k1/ThungRac', ve('khach@example.com', true, 'k1')), 403);
+});
 test('trang lạ bị chặn cả với chủ app', async () => { assert.equal(await ghi('TrangLa', ve('chu@example.com')), 403); });

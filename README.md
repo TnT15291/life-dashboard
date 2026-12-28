@@ -1,6 +1,6 @@
 # Dashboard cá nhân trên Firebase
 
-Giao diện chạy trên Firebase Hosting, dữ liệu ở Firestore, đăng nhập bằng Google. Apps Script chép dữ liệu ra Sheet "Dashboard cá nhân" mỗi 15 phút, và mỗi tối ghi số liệu từng kỳ vào Drive `Bo nho/AppsScript` để Claude đọc. Dùng được gói miễn phí (Spark).
+Giao diện chạy trên Firebase Hosting, dữ liệu ở Firestore, đăng nhập bằng Google. Apps Script chép dữ liệu ra Sheet "Dashboard cá nhân" mỗi giờ, và mỗi tối ghi số liệu từng kỳ vào Drive `Bo nho/AppsScript` để Claude đọc. Dùng được gói miễn phí (Spark).
 
 ## Chạy thử trên máy
 
@@ -62,7 +62,7 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 
 ## Cho Claude đọc và ghi (máy chủ MCP trên Cloudflare Workers, làm một lần)
 
-`mcp-worker/` là một Cloudflare Worker (gói miễn phí, 100.000 lượt gọi mỗi ngày) làm máy chủ MCP. Claude thêm nó làm connector tùy chỉnh, rồi đọc ghi thẳng Firestore của chủ app: xem tổng quan, đọc từng trang, thêm dòng, sửa dòng, xong, hoãn, hủy, mở lại việc, chốt ý tưởng, xóa và khôi phục. Xóa là chuyển dòng vào collection `ThungRac` (app không thấy), khôi phục được. Sửa và xóa luôn kèm mã dòng và tên hiện tại, lệch thì không ghi. Firebase vẫn ở gói Spark.
+`mcp-worker/` là một Cloudflare Worker (gói miễn phí, 100.000 lượt gọi mỗi ngày) làm máy chủ MCP. Claude thêm nó làm connector tùy chỉnh, rồi đọc ghi thẳng Firestore của chủ app: xem tổng quan, đọc từng trang, thêm dòng, sửa dòng, xong, hoãn, hủy, mở lại việc, chốt ý tưởng, xóa và khôi phục. Xóa, ở app của chủ hay qua Claude, là chuyển dòng vào collection `ThungRac` (app không đọc được), Claude khôi phục được. Sửa và xóa luôn kèm mã dòng và tên hiện tại, lệch thì không ghi. Firebase vẫn ở gói Spark.
 
 1. **Tài khoản dịch vụ:** Google Cloud Console, chọn dự án Firebase của bạn > IAM & Admin > Service Accounts > Create service account, tên `dashboard-mcp`, vai trò **Cloud Datastore User**. Vào tài khoản đó > Keys > Add key > JSON, file tải về là thông tin đăng nhập: không dán vào chat, không commit.
 2. **Cloudflare:** tạo tài khoản miễn phí.

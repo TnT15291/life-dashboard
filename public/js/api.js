@@ -5,7 +5,7 @@
 //   Mất mạng thì chờ và thử lại. Dòng đã đổi ở nơi khác thì không ghi, báo lỗi và tải lại.
 // - Dùng Firestore Lite (nhẹ hơn bản đầy đủ khoảng 140 KB) vì phần chạy khi mất mạng đã có ở đây.
 import { FIREBASE, XUAT_DRIVE } from './config.js';
-import { CACH_AP_DUNG, apDungLenh, dongNhatKy, dongDayDu, khopDong } from './lenh.js';
+import { CACH_AP_DUNG, THUNG_RAC, apDungLenh, dongNhatKy, dongDayDu, dongThungRac, khopDong } from './lenh.js';
 import { raNgay, raNgayGio, congNgay } from './xuly.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
@@ -182,7 +182,11 @@ function guiLenh(l) {
     const d = cu.data(), nk = dongNhatKy(l, d);
     if (nk && (await gd.get(oNk)).exists()) return;
     if (!khopDong(l, d)) throw loiHan('“' + l.ten + '” đã đổi ở nơi khác, chưa ghi thay đổi');
-    if (l.loai === 'xoa') { gd.delete(o); return; }
+    if (l.loai === 'hoan' && d.HanChot === l.hanMoi) return; // đã ở đúng ngày đó: không đếm thêm lần hoãn
+    if (l.loai === 'xoa') {
+      if (!chu.kho) gd.set(fs.doc(trangCua('', THUNG_RAC), l.idDong), dongThungRac(l, d)); // khách không có đường khôi phục nên xóa hẳn
+      gd.delete(o); return;
+    }
     gd.update(o, CACH_AP_DUNG[l.loai](d, l));
     if (nk) gd.set(oNk, nk);
   });

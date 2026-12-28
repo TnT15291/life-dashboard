@@ -18,6 +18,10 @@ service cloud.firestore {
     match /{trang}/{id} {
       allow read, write: if laChuApp() && trangHopLe(trang);
     }
+    // Thùng rác: app của chủ chỉ chép dòng đã xóa vào, không đọc được. Claude xem và khôi phục qua mcp-worker.
+    match /ThungRac/{id} {
+      allow create, update: if laChuApp();
+    }
     match /NguoiDung/{uid}/{trang}/{id} {
       allow read, write: if laKhach() && request.auth.uid == uid && trangHopLe(trang);
     }

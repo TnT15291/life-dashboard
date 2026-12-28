@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as x from '../public/js/xuly.js';
-import { apDungLenh, khopDong, dongNhatKy } from '../public/js/lenh.js';
+import { CACH_AP_DUNG, cotDaDoi, apDungLenh, khopDong, dongNhatKy } from '../public/js/lenh.js';
 
 const cd = x.docCaiDat([{ Ten: 'SoNgayBaoDo', GiaTri: 3 }]);
 
@@ -61,6 +61,16 @@ test('so khớp cột đầu trước khi ghi', () => {
   const l = { loai: 'sua', trang: 'CongViec', ten: 'cũ', dong: { Ten: 'mới' } };
   assert.ok(khopDong(l, { Ten: 'cũ' })); assert.ok(khopDong(l, { Ten: 'mới' })); assert.ok(!khopDong(l, { Ten: 'khác' }));
   assert.equal(dongNhatKy(l, {}), null);
+});
+test('form Sửa chỉ gửi ô đã đổi, không đè cột vừa đổi ở nơi khác', () => {
+  const luc = { Ten: 'a', HanChot: '2026-12-20', SoLanHoan: 1 }; // Gio chưa có trong dòng, form trả về ''
+  assert.deepEqual(cotDaDoi(luc, { Ten: 'a', HanChot: '2026-12-20', Gio: '' }), {});
+  const dong = cotDaDoi(luc, { Ten: 'a', HanChot: '2026-12-20', Gio: '09:00' });
+  assert.deepEqual(dong, { Gio: '09:00' });
+  const l = { loai: 'sua', trang: 'CongViec', ten: 'a', dong }, moi = { ...luc, HanChot: '2026-12-25' };
+  assert.ok(khopDong(l, moi)); assert.ok(!khopDong(l, { Ten: 'khác' }));
+  assert.deepEqual({ ...moi, ...CACH_AP_DUNG.sua(moi, l) }, { ...moi, Gio: '09:00' });
+  assert.deepEqual(cotDaDoi({ GhiChu: 'x', Km: 2 }, { GhiChu: '', Km: 2 }), { GhiChu: '' });
 });
 test('nhật ký: mức trung bình mỗi ngày, cảm xúc hay gặp, gom theo ngày', () => {
   const kq = x.xuLyNhatKyNgay([

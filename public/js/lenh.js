@@ -43,6 +43,13 @@ export function dongDayDu(trang, dong) {
   return kq;
 }
 
+/** Các ô người dùng đã đổi trong form Sửa. Chỉ gửi những ô này, để không đè lên cột vừa đổi ở nơi khác. */
+export const cotDaDoi = (cu, moi) => Object.fromEntries(Object.entries(moi).filter(([c, v]) => v !== (cu[c] ?? '')));
+
+export const THUNG_RAC = 'ThungRac'; // app chỉ ghi vào, không đọc được; Claude xem và khôi phục
+/** Dòng bị xóa, chép vào thùng rác kèm trang gốc và lúc xóa. */
+export const dongThungRac = (l, d) => ({ ...d, _trang: l.trang, _xoaLuc: l.thoiGian });
+
 /** So cột đầu với lúc người dùng bấm. Khi sửa, dòng đã mang tên mới cũng là khớp (gửi lại sau khi mất mạng). */
 export function khopDong(l, d) {
   const khoa = COT[l.trang][0];

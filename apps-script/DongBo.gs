@@ -57,8 +57,8 @@ function saoLuuRaSheet() {
   } finally { khoa.releaseLock(); }
 }
 
-/** Tự sao lưu mỗi 15 phút. Chạy lại không tạo trùng. */
-function batSaoLuu() { tatSaoLuu(); ScriptApp.newTrigger('saoLuuRaSheet').timeBased().everyMinutes(15).create(); }
+/** Tự sao lưu mỗi giờ. Mỗi lần đọc hết mọi dòng, nên chạy dày hơn sẽ mau hết 50.000 lượt đọc miễn phí mỗi ngày. Chạy lại không tạo trùng. */
+function batSaoLuu() { tatSaoLuu(); ScriptApp.newTrigger('saoLuuRaSheet').timeBased().everyHours(1).create(); }
 function tatSaoLuu() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'saoLuuRaSheet') ScriptApp.deleteTrigger(t); }); }
 
 /* ---------- Sheet ---------- */
