@@ -30,6 +30,8 @@ Mở http://localhost:5050. App chạy với bộ giả lập và dữ liệu gi
 
 Người dùng khác: gửi link, họ tự đăng nhập bằng Google là có kho riêng, không thấy dữ liệu của nhau. Hạn mức Firestore tính chung mọi người. Người có quyền vào Firebase Console vẫn xem được mọi kho. Muốn chỉ mở cho vài người thì thêm điều kiện Gmail vào `laKhach()` trong `firestore.rules`, rồi `npm run deploy`.
 
+Quản lý người dùng khác: Cài đặt > Quản lý người dùng (chỉ chủ app thấy). Xem ai đang dùng, số lượt hôm nay, đổi số lượt tối đa mỗi ngày (mặc định 200), khóa, mở khóa, xóa. Xóa chỉ xóa dữ liệu trong Firestore; tài khoản đăng nhập vẫn nằm trong Firebase Console > Authentication, muốn xóa hẳn thì xóa ở đó.
+
 Trên điện thoại: mở địa chỉ app bằng Chrome, đăng nhập, rồi chọn Thêm vào màn hình chính.
 
 ## File riêng, không có trong repo
@@ -83,6 +85,8 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 - `public/sw.js`: mở app khi mất mạng.
 - `firestore.rules`: chủ app dùng kho gốc, người khác chỉ vào được kho của mình.
 - `public/js/caidat.js`: hộp Cài đặt, chỉ tải khi mở.
+- `public/js/baocao.js`: báo cáo năm (Bản thân > Báo cáo), so với năm trước, chỉ tải khi mở.
+- `public/js/nguoidung.js`: bảng quản lý người dùng của chủ app, chỉ tải khi mở.
 - `apps-script/`: chuyển dữ liệu, sao lưu ra Sheet, xuất ra Drive cho Claude.
 - `mcp-worker/`: máy chủ MCP cho Claude trên Cloudflare Workers (`src/mcp.js` công cụ, `src/firestore.js` Firestore REST, `src/index.js` khóa và HTTP).
 - `tools/nap-mau.mjs`: dữ liệu giả.

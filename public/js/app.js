@@ -6,7 +6,7 @@ import { icon } from './icon.js';
 import { h, homNay, tenThu, ngayNgan, thongBao } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
-let dl = null, vao = 'dangMo', tinhGhi = { conCho: 0, loi: null }, loiDoc = false, ngayVe = homNay();
+let dl = null, vao = 'dangMo', tinhGhi = { conCho: 0, loi: null }, loiDoc = '', ngayVe = homNay();
 const MAN = MUC.flatMap((m) => m.man.map((t) => ({ ...t, muc: m })));
 const manNay = () => MAN.find((t) => '#' + t.ma === location.hash) || MAN[0];
 const manCuoi = Object.fromEntries(MUC.map((m) => [m.ma, m.man[0].ma])); // mỗi mục nhớ phần xem gần nhất
@@ -22,25 +22,27 @@ const nutDangNhap = () => nutChinh('Đăng nhập bằng Google', () => dangNhap
   console.error(e);
   thongBao(e.code === 'auth/popup-blocked' ? 'Trình duyệt chặn cửa sổ đăng nhập. Cho phép cửa sổ bật lên rồi thử lại.' : 'Chưa đăng nhập được, thử lại sau.');
 }));
+const LOI_DOC = 'Chưa lấy được dữ liệu mới';
 const MAN_HINH = {
   dangMo: () => [h('p', { class: 'mo' }, 'Đang mở')],
   chuaCauHinh: () => [h('h1', {}, 'Chưa nối Firebase'), h('p', {}, 'Điền cấu hình dự án vào public/js/config.js rồi đưa lên lại.')],
   canDangNhap: () => [h('h1', {}, 'Dashboard cá nhân'), h('p', {}, 'Đăng nhập để xem việc của bạn.'), nutDangNhap()],
   khongQuyen: () => [h('h1', {}, 'Tài khoản này chưa dùng được'), h('p', {}, 'Đăng xuất rồi đăng nhập lại, hoặc chọn tài khoản Google khác.'), nutChinh('Đăng xuất', dangXuat)],
+  biChan: () => [h('h1', {}, 'Tài khoản này đang bị khóa'), h('p', {}, 'Liên hệ chủ app để mở lại, hoặc đăng nhập bằng tài khoản Google khác.'), h('div', { class: 'hang-nut' }, nutChinh('Thử lại', khoiDong), h('button', { type: 'button', class: 'nut', onclick: () => dangXuat() }, 'Đăng xuất'))],
   loiMang: () => [h('h1', {}, 'Chưa kết nối được'), h('p', {}, 'Kiểm tra mạng rồi thử lại.'), nutChinh('Thử lại', khoiDong)],
-  daVao: () => loiDoc ? [h('h1', {}, 'Chưa tải được dữ liệu'), h('p', {}, 'Kiểm tra mạng rồi thử lại.'), nutChinh('Thử lại', taiLai)] : [h('p', { class: 'mo' }, 'Đang lấy dữ liệu')]
+  daVao: () => loiDoc ? [h('h1', {}, 'Chưa tải được dữ liệu'), h('p', {}, loiDoc === LOI_DOC ? 'Kiểm tra mạng rồi thử lại.' : loiDoc + '.'), nutChinh('Thử lại', taiLai)] : [h('p', { class: 'mo' }, 'Đang lấy dữ liệu')]
 };
 
 /* ---------- Vẽ ---------- */
 
 const danhDau = (a, dung) => { if (dung) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); };
 
-/** Điện thoại: 5 mục, Tổng quan ở giữa, nút Thêm nổi ở góc. Máy tính: nút Thêm rồi mọi phần, cách nhau theo mục. */
+/** Điện thoại: 5 mục, Tổng quan ở giữa, nút Thêm nổi ở góc. Máy tính: nút Thêm rồi mọi phần, cách đều nhau. */
 function veDieuHuong() {
   const muc = (ma, hinh, ten, them = {}) => h('a', { href: '#' + ma, ...them }, icon(hinh), icon(hinh + '-fill'), h('span', {}, ten));
   const nutThem = h('button', { type: 'button', id: 'nutThem', 'aria-label': 'Thêm mới', onclick: () => hopThem(dl, manNay().them) }, icon('plus'), h('span', {}, 'Thêm'));
   if (mayTinh.matches) {
-    $('dieuHuong').replaceChildren(nutThem, ...MAN.map((t) => muc(t.ma, t.icon, t.tenMay || t.ten, { 'data-man': t.ma, class: t.ma === t.muc.man[0].ma ? 'dau-muc' : '' })));
+    $('dieuHuong').replaceChildren(nutThem, ...MAN.map((t) => muc(t.ma, t.icon, t.tenMay || t.ten, { 'data-man': t.ma })));
   } else {
     const [giua, ...ben] = MUC.map((m) => muc(m.ma, m.icon, m.ten, { 'data-muc': m.ma }));
     giua.className = 'giua';
@@ -50,7 +52,7 @@ function veDieuHuong() {
 
 const cuonNgang = {}; // chỗ đang vuốt của từng dải thẻ
 function ve() {
-  const o = $('noiDung'), t = manNay(), co = !!dl && vao !== 'khongQuyen', nay = homNay();
+  const o = $('noiDung'), t = manNay(), co = !!dl && !['khongQuyen', 'biChan'].includes(vao), nay = homNay();
   const tieuDiem = document.activeElement?.dataset?.k, dangMo = [...o.querySelectorAll('details[open]')].map((d) => d.dataset.d);
   ngayVe = nay;
   manCuoi[t.muc.ma] = t.ma;
@@ -78,15 +80,15 @@ function ve() {
 }
 function veTinhTrang() {
   const gio = dl && new Date(dl.docLuc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }), cho = tinhGhi.conCho;
-  const loi = tinhGhi.loi || (loiDoc && dl && 'Chưa lấy được dữ liệu mới');
+  const loi = tinhGhi.loi || (dl && loiDoc);
   $('tinhTrang').className = loi && navigator.onLine ? 'cam' : '';
   $('tinhTrang').textContent = !dl ? ''
     : !navigator.onLine ? 'Mất mạng' + (cho ? ', chờ lưu ' + cho + ' thay đổi' : ', đang xem bản lúc ' + gio)
     : loi || (cho ? 'Đang lưu ' + cho + ' thay đổi' : 'Đã lưu, cập nhật lúc ' + gio);
 }
 async function taiLai() {
-  loiDoc = false; ve();
-  try { await lamMoi(); } catch (e) { loiDoc = true; ve(); }
+  loiDoc = ''; ve();
+  try { await lamMoi(); } catch (e) { loiDoc = e.hetLuot ? e.message : LOI_DOC; ve(); }
 }
 
 veDieuHuong();
@@ -98,7 +100,7 @@ $('nutCaiDat').onclick = () => import('./caidat.js').then((m) => m.hopCaiDat({
 }), () => thongBao('Chưa mở được Cài đặt. Kiểm tra mạng rồi thử lại.'));
 
 datVeLai(ve);
-ngheDuLieuMoi((d) => { dl = d; loiDoc = false; ve(); });
+ngheDuLieuMoi((d) => { dl = d; loiDoc = ''; ve(); });
 ngheTrangThaiGhi((s) => {
   if (s.loi && s.loi !== tinhGhi.loi && s.loi.startsWith('“')) thongBao(s.loi);
   tinhGhi = s; veTinhTrang();

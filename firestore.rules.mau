@@ -18,8 +18,44 @@ service cloud.firestore {
     match /{trang}/{id} {
       allow read, write: if laChuApp() && trangHopLe(trang);
     }
+    // Lượt gọi của khách: hồ sơ NguoiDung/{uid} đếm số lượt trong ngày (giờ Việt Nam). Một lần tải dữ liệu hay một
+    // lần ghi tốn một lượt. Phải tăng số đếm mới đọc được (trong 2 phút) và mới ghi được (cùng giao dịch).
+    // Khách chỉ tăng được số đếm; HanMuc và Chan do chủ app đặt. Đổi mức 200 thì đổi cả HAN_MUC_DAU trong api.js.
+    function laMinh(uid) { return laKhach() && request.auth.uid == uid; }
+    function hoSo(uid) { return /databases/$(database)/documents/NguoiDung/$(uid); }
+    function ngayVN(luc) { return math.floor((luc.toMillis() + 25200000) / 86400000); }
+    function hoSoMoi(d) {
+      return d.keys().hasOnly(['Email', 'Ten', 'TaoLuc', 'LanCuoi', 'SoLuot', 'TongLuot', 'HanMuc', 'Chan'])
+        && d.Email == request.auth.token.email && d.Ten is string && d.Ten.size() <= 200
+        && d.TaoLuc == request.time && d.LanCuoi == request.time
+        && d.SoLuot == 1 && d.TongLuot == 1 && d.HanMuc == 200 && d.Chan == false;
+    }
+    function tangLuot(cu, moi) {
+      return cu.Chan == false
+        && moi.diff(cu).affectedKeys().hasOnly(['SoLuot', 'TongLuot', 'LanCuoi'])
+        && moi.LanCuoi == request.time && moi.TongLuot == cu.TongLuot + 1
+        && moi.SoLuot == (ngayVN(cu.LanCuoi) == ngayVN(request.time) ? cu.SoLuot + 1 : 1)
+        && moi.SoLuot <= cu.HanMuc;
+    }
+    function chuAppSua(cu, moi) {
+      return moi.diff(cu).affectedKeys().hasOnly(['HanMuc', 'Chan'])
+        && moi.HanMuc is int && moi.HanMuc >= 0 && moi.Chan is bool;
+    }
+    function conLuot(d) { return d.Chan == false && d.LanCuoi > request.time - duration.value(2, 'm'); }
+    function vuaTinhLuot(d) { return d.Chan == false && d.LanCuoi == request.time; }
+
+    match /NguoiDung/{uid} {
+      allow get: if laMinh(uid);
+      allow create: if laMinh(uid) && hoSoMoi(request.resource.data);
+      allow update: if laMinh(uid) && tangLuot(resource.data, request.resource.data);
+      allow read, delete: if laChuApp();
+      allow update: if laChuApp() && chuAppSua(resource.data, request.resource.data);
+    }
     match /NguoiDung/{uid}/{trang}/{id} {
-      allow read, write: if laKhach() && request.auth.uid == uid && trangHopLe(trang);
+      allow read: if laMinh(uid) && trangHopLe(trang) && conLuot(get(hoSo(uid)).data);
+      allow write: if laMinh(uid) && trangHopLe(trang) && vuaTinhLuot(getAfter(hoSo(uid)).data);
+      // Chủ app chỉ chạm được kho đã khóa, để xóa.
+      allow read, delete: if laChuApp() && trangHopLe(trang) && get(hoSo(uid)).data.Chan == true;
     }
   }
 }

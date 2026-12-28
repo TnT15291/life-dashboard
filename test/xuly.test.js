@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import * as x from '../public/js/xuly.js';
 import { apDungLenh, khopDong, dongNhatKy } from '../public/js/lenh.js';
 
+import { xuLyNam } from '../public/js/baocao.js';
+
 const cd = x.docCaiDat([{ Ten: 'SoNgayBaoDo', GiaTri: 3 }]);
 
 test('điểm và nhóm ưu tiên khớp Sheet', () => {
@@ -71,4 +73,34 @@ test('nhật ký: mức trung bình mỗi ngày, cảm xúc hay gặp, gom theo 
   assert.deepEqual([kq.soNgayGhi, kq.trungBinh, kq.homNayCo, kq.hayGap[0]], [2, 3.5, true, { ten: 'Vui', lan: 2 }]);
   assert.deepEqual(kq.theoNgay.map((g) => g.ngay + ':' + g.ds.map((d) => d.HoatDong).join('')), ['2026-12-21:ba', '2026-12-19:c', '2026-12-01:d']);
   assert.deepEqual([x.tenMucCamXuc(3.5), x.tenMucCamXuc(''), x.goiYCamXuc([{ CamXuc: 'Hồi hộp' }])[0]], ['Tốt', '', 'Hồi hộp']);
+});
+const lay = (kq, ten) => kq.mat.flatMap((m) => m.dong).find((d) => d.ten === ten);
+test('báo cáo năm: năm đang chạy chỉ so đến cùng ngày năm trước', () => {
+  const cv = (HanChot, NgayXong, them = {}) => ({ Ten: 'v', HanChot, NgayXong, TrangThai: NgayXong ? 'Xong' : 'Chưa làm', ...them });
+  const trang = {
+    CongViec: [cv('2026-01-10', '2026-01-10'), cv('2026-02-10', '2026-02-12'), cv('2026-06-30', '', { Gio: '08:00' }), cv('2026-06-30', '', { Gio: '20:00' }), cv('2026-05-01', '', { TrangThai: 'Hủy' }),
+      cv('2025-01-10', '2025-01-09'), cv('2025-12-10', '2025-12-10')],
+    NhatKy: [{ ThoiGian: '2026-01-05 08:00', HanhDong: 'Hoãn' }],
+    TaiChinh: [['2026-01', 'Thu', 'Lương', 10], ['2026-06', 'Thu', 'Tech', 5], ['2026-06', 'Chi', 'Khác', 20], ['2025-01', 'Thu', 'Lương', 8], ['2025-07', 'Thu', 'Lương', 99], ['2025-06', 'Chi', 'Ăn uống', 3]].map(([Thang, Loai, Nhom, SoTien]) => ({ Thang, Loai, Nhom, SoTien })),
+    SucKhoe: [{ Ngay: '2026-01-02', Loai: 'Đi bộ', Km: 1.1, Phut: 20 }, { Ngay: '2026-01-03', Loai: 'Ngủ', Phut: 480 }, { Ngay: '2025-06-01', Loai: 'Chạy', Km: 9, Phut: 90 }]
+  };
+  const kq = xuLyNam(trang, 2026, '2026-06-30 12:00'), so = (t) => { const d = lay(kq, t); return [d.nay, d.truoc, d.lech]; };
+  assert.deepEqual(so('Việc đã xong'), [2, 1, 1]);
+  assert.deepEqual(so('Đúng hạn'), [33, 100, -67]); // việc 20:00 chưa tới giờ nên chưa tính trễ
+  assert.deepEqual(so('Lần hoãn'), [1, null, null]);
+  assert.deepEqual(so('Tổng thu'), [15, 8, 7]);
+  assert.deepEqual(so('Thu ngoài lương'), [5, 0, 5]);
+  assert.deepEqual(so('Còn lại'), [-5, 5, -10]);
+  assert.deepEqual(so('Buổi tập'), [1, 1, 0]);
+  assert.equal(lay(kq, 'Phút tập').ghiTu, '2025 mới ghi từ 1/6');
+  assert.deepEqual(kq.nhomChi.map((g) => g.ten), ['Ăn uống', 'Khác']);
+  assert.deepEqual([kq.hon, kq.kem], [['Việc đã xong', 'Tổng thu', 'Thu ngoài lương'], ['Đúng hạn', 'Còn lại']]); // phút tập năm trước ghi thiếu, không chê
+});
+test('báo cáo năm: năm đã hết tính trọn năm, không có dữ liệu thì không so', () => {
+  const trang = { CongViec: [{ HanChot: '2025-12-30', NgayXong: '2026-01-02', TrangThai: 'Xong' }], ThanhQua: [{ Tuan: '2025-12-29', VanDeDaGiaiQuyet: 'a\nb', GioTapTrungSau: 2 }],
+    NhatKyNgay: [['2025-03-01', 1], ['2025-03-01', 3], ['2025-03-02', 5]].map(([Ngay, MucCamXuc]) => ({ Ngay, MucCamXuc })) };
+  const kq = xuLyNam(trang, 2025, '2026-06-30 12:00');
+  assert.deepEqual([lay(kq, 'Đúng hạn').nay, lay(kq, 'Việc đã xong').nay, lay(kq, 'Vấn đề đã giải quyết').nay, lay(kq, 'Cảm xúc trung bình').nay], [0, 0, 2, 3.5]);
+  assert.deepEqual([kq.den, kq.coNay, kq.coTruoc, kq.hon, kq.kem], ['2025-12-31', true, false, [], []]);
+  assert.equal(xuLyNam({}, 2025, '2026-06-30 12:00').coNay, false);
 });

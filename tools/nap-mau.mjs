@@ -57,11 +57,26 @@ const MAU = {
   NhatKy: [{ ThoiGian: n(-3) + ' 16:20', HanhDong: 'Xong', Ten: 'Nộp phiếu xã C', Nhom: 'Khảo sát', DiaBan: 'Xã C', HanCu: n(-3) }],
   CaiDat: [['NguongLamGap', 15], ['NguongLenLich', 6], ['SoNgayBaoDo', 3], ['PhutLamMoi', 5]].map(([Ten, GiaTri]) => ({ Ten, GiaTri }))
 };
+// Năm trước, để thử báo cáo năm.
+const namTruoc = Number(nay.slice(0, 4)) - 1, luiNam = (thg, ng) => namTruoc + '-' + String(thg).padStart(2, '0') + '-' + String(ng).padStart(2, '0');
+for (let m = 1; m <= 12; m++) {
+  MAU.TaiChinh.push(...[['Thu', 'Lương', 11000000], ['Chi', 'Chi phí sinh hoạt', 4500000], ['Chi', 'Ăn uống', 2100000], ['Chi', 'Giải trí', 500000]].map(([Loai, Nhom, SoTien]) => ({ Thang: luiNam(m, 1).slice(0, 7), Loai, Nhom, SoTien })));
+  MAU.CongViec.push({ Ten: 'Báo cáo tháng ' + m + '/' + namTruoc, Nhom: 'Báo cáo', HanChot: luiNam(m, 20), TrangThai: 'Xong', NgayXong: luiNam(m, m % 3 ? 19 : 22), SoLanHoan: 0 });
+  MAU.SucKhoe.push({ Ngay: luiNam(m, 10), Loai: 'Chạy bộ', Km: 3, Phut: 25 });
+  MAU.NhatKyNgay.push({ Ngay: luiNam(m, 15), Gio: '20:00', HoatDong: 'Đọc sách', CamXuc: 'Bình yên', MucCamXuc: 3 });
+}
 const giaTri = (v) => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { doubleValue: v } : { stringValue: String(v) };
+// Người dùng khác, để thử bảng quản lý trong Cài đặt.
+const KHACH = [['an', 'an@example.com', 'An', 34, 412, 200, false, 0], ['binh', 'binh@example.com', 'Bình', 50, 903, 50, false, 0], ['cuong', 'cuong@example.com', '', 7, 7, 200, true, -4]];
 const goc = 'projects/' + DU_AN + '/databases/(default)/documents';
 const writes = Object.entries(MAU).flatMap(([t, ds]) => ds.map((d, i) => ({
   update: { name: goc + '/' + t + '/mau' + String(i).padStart(3, '0'), fields: Object.fromEntries(Object.entries(dongDayDu(t, d)).map(([k, v]) => [k, giaTri(v)])) }
 })));
+KHACH.forEach(([uid, Email, Ten, SoLuot, TongLuot, HanMuc, Chan, k]) => {
+  const luc = (n) => ({ timestampValue: new Date(Date.now() + n * 864e5).toISOString() }), nguyen = (v) => ({ integerValue: String(v) }), ten = goc + '/NguoiDung/' + uid;
+  writes.push({ update: { name: ten, fields: { Email: giaTri(Email), Ten: giaTri(Ten), TaoLuc: luc(-30), LanCuoi: luc(k), SoLuot: nguyen(SoLuot), TongLuot: nguyen(TongLuot), HanMuc: nguyen(HanMuc), Chan: giaTri(Chan) } } },
+    { update: { name: ten + '/CongViec/mau000', fields: { Ten: giaTri('Việc của ' + Email) } } });
+});
 await goi('/v1/' + goc + ':commit', 'POST', { writes });
 console.log('Đã nạp ' + writes.length + ' dòng dữ liệu giả.');
 if (process.argv.includes('--giu')) { console.log('\n  Mở app: http://localhost:5050   (Ctrl+C để tắt)\n'); setInterval(() => {}, 1 << 30); }

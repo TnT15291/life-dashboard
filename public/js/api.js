@@ -5,7 +5,7 @@
 //   Mất mạng thì chờ và thử lại. Dòng đã đổi ở nơi khác thì không ghi, báo lỗi và tải lại.
 // - Dùng Firestore Lite (nhẹ hơn bản đầy đủ khoảng 140 KB) vì phần chạy khi mất mạng đã có ở đây.
 import { FIREBASE, XUAT_DRIVE } from './config.js';
-import { CACH_AP_DUNG, apDungLenh, dongNhatKy, dongDayDu, khopDong } from './lenh.js';
+import { COT, CACH_AP_DUNG, apDungLenh, dongNhatKy, dongDayDu, khopDong } from './lenh.js';
 import { raNgay, raNgayGio, congNgay } from './xuly.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
@@ -16,6 +16,7 @@ const KHOA_DU_LIEU = 'dashDuLieu', KHOA_HANG_CHO = 'dashHangCho', KHOA_AI = 'das
 let duLieu = docLS(KHOA_DU_LIEU), hangCho = docLS(KHOA_HANG_CHO) || [];
 // Người có dữ liệu đang ở trong máy: { uid, kho }. kho là '' với chủ app, 'NguoiDung/<uid>/' với người khác.
 let chu = docLS(KHOA_CHU), boNghe = null;
+let haiNam = null; // dữ liệu báo cáo năm, chỉ giữ trong bộ nhớ: { nguoi, nam, luc, trang }
 let fs, au, db, auth, trangThai = 'dangMo', dangGui = false, henGui = 0, soLenhDaGhi = 0, dangDoc = null, lucDoc = 0;
 const ngheDuLieu = [], ngheGhi = [], ngheVao = [];
 
@@ -27,7 +28,7 @@ const phatGhi = (loi = null) => phat(ngheGhi, { conCho: hangCho.length, dangGui,
 const trangCua = (kho, t) => fs.collection(db, kho + t);
 /** Bỏ dữ liệu, lệnh chờ và khóa AI của người trước khỏi máy này. */
 function xoaMay() {
-  chu = null; duLieu = null; hangCho = []; dangDoc = null;
+  chu = null; duLieu = null; hangCho = []; dangDoc = null; haiNam = null;
   [KHOA_DU_LIEU, KHOA_HANG_CHO, KHOA_AI, KHOA_CHU].forEach((k) => localStorage.removeItem(k));
   phatGhi(); phatDuLieu(false);
 }
@@ -35,7 +36,7 @@ const datTrangThai = (t) => { trangThai = t; phat(ngheVao, t); };
 
 /* ---------- Đăng nhập ---------- */
 
-/** f(trangThai): dangMo, chuaCauHinh, canDangNhap, daVao, khongQuyen, loiMang. */
+/** f(trangThai): dangMo, chuaCauHinh, canDangNhap, daVao, khongQuyen, biChan, loiMang. */
 export function ngheDangNhap(f) { ngheVao.push(f); f(trangThai); }
 
 export async function khoiDong() {
@@ -100,6 +101,58 @@ export async function dangXuat() {
   xoaMay();
 }
 
+/* ---------- Lượt gọi của người dùng khác ---------- */
+
+// Mỗi lần tải dữ liệu hay ghi một lệnh, khách tốn một lượt, đếm ở hồ sơ NguoiDung/{uid}. firestore.rules bắt buộc
+// đếm, nên sửa mã trong trình duyệt cũng không lách được. Chủ app không đếm. Mức 200 phải khớp firestore.rules.
+const HAN_MUC_DAU = 200;
+const ngayVN = (ms) => Math.floor((ms + 252e5) / 864e5); // số thứ tự ngày, giờ Việt Nam
+/** Đọc hồ sơ trong giao dịch, trả về hàm ghi thêm một lượt (gọi sau khi đã đọc xong mọi dòng). */
+async function xinLuot(gd, nguoi) {
+  if (!nguoi.kho) return () => {};
+  const o = fs.doc(db, 'NguoiDung', nguoi.uid), luc = fs.serverTimestamp();
+  let cu;
+  try { cu = (await gd.get(o)).data(); } catch (e) { if (e.code === 'permission-denied') e.khongVao = true; throw e; }
+  if (!cu) {
+    const { email, displayName } = auth.currentUser;
+    return () => gd.set(o, { Email: email, Ten: (displayName || '').slice(0, 200), TaoLuc: luc, LanCuoi: luc, SoLuot: 1, TongLuot: 1, HanMuc: HAN_MUC_DAU, Chan: false });
+  }
+  if (cu.Chan) throw Object.assign(new Error('Tài khoản này đang bị khóa'), { biChan: true });
+  const so = ngayVN(cu.LanCuoi.toMillis()) === ngayVN(Date.now()) ? cu.SoLuot + 1 : 1;
+  if (so > cu.HanMuc) throw Object.assign(new Error('Hết lượt dùng hôm nay, mai dùng tiếp'), { hetLuot: true });
+  return () => gd.update(o, { SoLuot: so, TongLuot: cu.TongLuot + 1, LanCuoi: luc });
+}
+/** Trạng thái cần chuyển khi bị từ chối, hoặc '' nếu chỉ là lỗi tạm. Khách bị từ chối vì hết 2 phút hay lệch giờ thì thử lại được. */
+const biTuChoi = (e, nguoi) => e.biChan ? 'biChan' : e.code === 'permission-denied' && (!nguoi.kho || e.khongVao) ? 'khongQuyen' : '';
+
+/* ---------- Chủ app quản lý người dùng ---------- */
+
+// Làm thẳng, không xếp hàng: khóa hay xóa phải chắc chắn đã xong mới báo.
+/** Người dùng khác, ai vào gần nhất đứng trước: [{ uid, email, ten, taoLuc, lanCuoi, homNay, tong, hanMuc, chan }]. */
+export async function docNguoiDung() {
+  const nay = ngayVN(Date.now());
+  return (await fs.getDocs(fs.collection(db, 'NguoiDung'))).docs.map((d) => {
+    const v = d.data(), cuoi = v.LanCuoi.toMillis();
+    return { uid: d.id, email: v.Email, ten: v.Ten, taoLuc: raNgayGio(v.TaoLuc.toDate()), lanCuoi: raNgayGio(new Date(cuoi)), homNay: ngayVN(cuoi) === nay ? v.SoLuot : 0, tong: v.TongLuot, hanMuc: v.HanMuc, chan: v.Chan };
+  }).sort((a, b) => b.lanCuoi.localeCompare(a.lanCuoi));
+}
+export const datHanMuc = (uid, so) => fs.updateDoc(fs.doc(db, 'NguoiDung', uid), { HanMuc: so });
+export const datChan = (uid, chan) => fs.updateDoc(fs.doc(db, 'NguoiDung', uid), { Chan: chan });
+/** Xóa hẳn mọi dữ liệu của một người. giuKhoa: giữ hồ sơ ở trạng thái khóa để họ không vào lại được.
+ *  Khóa trước rồi mới xóa: họ không ghi thêm được giữa chừng, và đứt mạng thì xóa lại là tiếp tục. */
+export async function xoaNguoi(uid, giuKhoa) {
+  await datChan(uid, true);
+  for (const t of [...Object.keys(COT), 'LichHomNay']) {
+    const ds = (await fs.getDocs(trangCua('NguoiDung/' + uid + '/', t))).docs;
+    for (let i = 0; i < ds.length; i += 100) {
+      const lo = fs.writeBatch(db);
+      ds.slice(i, i + 100).forEach((d) => lo.delete(d.ref));
+      await lo.commit();
+    }
+  }
+  if (!giuKhoa) await fs.deleteDoc(fs.doc(db, 'NguoiDung', uid));
+}
+
 /* ---------- Đọc ---------- */
 
 /** f(duLieu, { tuBoNhoDem }): gọi ngay nếu máy có bản cũ, rồi mỗi khi dữ liệu đổi. */
@@ -110,22 +163,23 @@ function cauHoi() {
   const homNay = raNgay(new Date()), { kho } = chu, c = (t) => trangCua(kho, t), tu = (t, cot, moc) => fs.query(c(t), fs.where(cot, '>=', moc));
   return {
     CongViec: [fs.query(c('CongViec'), fs.where('TrangThai', 'not-in', ['Xong', 'Hủy'])), tu('CongViec', 'HanChot', congNgay(homNay, -90)), tu('CongViec', 'NgayXong', congNgay(homNay, -90))],
-    Viec: [c('Viec')], YTuong: [c('YTuong')], GioTietKiem: [c('GioTietKiem')], ThanhQua: [c('ThanhQua')], CaiDat: [c('CaiDat')],
+    YTuong: [c('YTuong')], GioTietKiem: [c('GioTietKiem')], ThanhQua: [c('ThanhQua')], CaiDat: [c('CaiDat')],
     TaiChinh: [tu('TaiChinh', 'Thang', congNgay(homNay, -365).slice(0, 7))],
     SucKhoe: [tu('SucKhoe', 'Ngay', congNgay(homNay, -90))],
     NhatKyNgay: [tu('NhatKyNgay', 'Ngay', congNgay(homNay, -90))],
     NhatKy: [fs.query(c('NhatKy'), fs.orderBy('ThoiGian', 'desc'), fs.limit(100))]
   };
 }
-async function docHet() {
+async function docTrang(cauHoi) {
   const trang = {};
-  await Promise.all(Object.entries(cauHoi()).map(async ([ten, ds]) => {
+  await Promise.all(Object.entries(cauHoi).map(async ([ten, ds]) => {
     const m = new Map();
     (await Promise.all(ds.map((q) => fs.getDocs(q)))).forEach((kq) => kq.docs.forEach((d) => m.set(d.id, { ...d.data(), _id: d.id })));
     trang[ten] = [...m.values()];
   }));
-  return { trang, docLuc: new Date().toISOString() };
+  return trang;
 }
+const docHet = async () => ({ trang: await docTrang(cauHoi()), docLuc: new Date().toISOString() });
 
 export function lamMoi() {
   if (trangThai !== 'daVao') return Promise.reject(new Error('Chưa đăng nhập'));
@@ -133,6 +187,7 @@ export function lamMoi() {
   const nguoi = chu, viec = (async () => {
     try {
       let moi, truoc;
+      if (nguoi.kho) await fs.runTransaction(db, async (gd) => (await xinLuot(gd, nguoi))());
       // Có lệnh vừa ghi xong trong lúc đọc thì bản đọc có thể đã cũ: đọc lại.
       do { truoc = soLenhDaGhi; moi = await docHet(); } while (truoc !== soLenhDaGhi && chu === nguoi);
       if (chu !== nguoi) return; // đã đổi người trong lúc đọc
@@ -141,7 +196,8 @@ export function lamMoi() {
       luuLS(KHOA_CHU, chu); luuLS(KHOA_DU_LIEU, duLieu); phatDuLieu(false);
     } catch (e) {
       if (chu !== nguoi) return;
-      if (e.code === 'permission-denied') datTrangThai('khongQuyen');
+      const t = biTuChoi(e, nguoi);
+      if (t) datTrangThai(t);
       throw e;
     } finally { if (dangDoc === viec) dangDoc = null; }
   })();
@@ -150,13 +206,42 @@ export function lamMoi() {
 /** Làm mới nếu dữ liệu đã cũ hơn số phút này. */
 export function lamMoiNeuCu(phut) { if (trangThai === 'daVao' && Date.now() - lucDoc > phut * 6e4) lamMoi().catch((e) => console.warn(e)); }
 
+/* ---------- Báo cáo năm ---------- */
+
+/** Dữ liệu năm nam và năm trước đó nếu đã tải: { trang, luc }, luc là lúc tải (ms). Chưa tải thì null. */
+export const layHaiNam = (nam) => haiNam?.nguoi === chu && haiNam?.nam === nam ? haiNam : null;
+/** Tải hai năm, chỉ gọi khi mở báo cáo (khách tốn một lượt). ThanhQua và YTuong đã có đủ trong dữ liệu chính. */
+export async function docHaiNam(nam) {
+  if (trangThai !== 'daVao') throw Object.assign(new Error('Chưa đăng nhập'), { chuaVao: true });
+  const nguoi = chu, tu = nam - 1 + '-01-01', den = nam + 1 + '-01-01';
+  const trong = (t, cot, a = tu, b = den) => fs.query(trangCua(nguoi.kho, t), fs.where(cot, '>=', a), fs.where(cot, '<', b));
+  const hoi = {
+    CongViec: [fs.query(trangCua(nguoi.kho, 'CongViec'), fs.where('TrangThai', 'not-in', ['Xong', 'Hủy'])), trong('CongViec', 'HanChot'), trong('CongViec', 'NgayXong')], // việc đang mở: để bấm Xong là báo cáo đếm ngay
+    TaiChinh: [trong('TaiChinh', 'Thang', tu.slice(0, 7), den.slice(0, 7))],
+    SucKhoe: [trong('SucKhoe', 'Ngay')], NhatKyNgay: [trong('NhatKyNgay', 'Ngay')], NhatKy: [trong('NhatKy', 'ThoiGian')]
+  };
+  try {
+    let trang, truoc;
+    if (nguoi.kho) await fs.runTransaction(db, async (gd) => (await xinLuot(gd, nguoi))());
+    do { truoc = soLenhDaGhi; trang = await docTrang(hoi); } while (truoc !== soLenhDaGhi && chu === nguoi);
+    if (chu !== nguoi) return;
+    const moi = { nguoi, nam, luc: Date.now(), trang };
+    hangCho.forEach((l) => apDungLenh(moi, l));
+    haiNam = moi;
+  } catch (e) {
+    const t = chu === nguoi && biTuChoi(e, nguoi);
+    if (t) datTrangThai(t);
+    throw e;
+  }
+}
+
 /* ---------- Ghi ---------- */
 
 /** f({ conCho, dangGui, loi }) báo tình trạng hàng chờ ghi. */
 export function ngheTrangThaiGhi(f) { ngheGhi.push(f); f({ conCho: hangCho.length, dangGui, loi: null }); }
 
 /** Ghi một lệnh lên một dòng, ví dụ { loai: 'xong', trang: 'CongViec', idDong, ten }.
- *  ten là cột đầu của dòng, để so khớp trước khi ghi. Màn hình đổi ngay. */
+ *  ten là cột đầu của dòng, để so khớp trước khi ghi. Màn hình đổi ngay. Trả về mã dòng. */
 export function ghi(lenh) {
   const luc = new Date();
   const l = { ...lenh, id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), lanThu: 0, ngay: raNgay(luc), thoiGian: raNgayGio(luc) };
@@ -166,22 +251,25 @@ export function ghi(lenh) {
   if (chu) luuLS(KHOA_CHU, chu);
   hangCho.push(l); luuLS(KHOA_HANG_CHO, hangCho);
   apDungLenh(duLieu, l); luuLS(KHOA_DU_LIEU, duLieu);
+  if (haiNam) apDungLenh(haiNam, l);
   phatDuLieu(false); phatGhi(); guiHangCho();
+  return l.idDong;
 }
 
 const loiHan = (m) => Object.assign(new Error(m), { boHan: true });
 
 // Một giao dịch: kiểm tra rồi ghi một dòng, kèm dòng NhatKy nếu có. Gửi lại cùng một lệnh không ghi hai lần.
 function guiLenh(l) {
-  const o = fs.doc(trangCua(chu.kho, l.trang), l.idDong), oNk = fs.doc(trangCua(chu.kho, 'NhatKy'), l.id);
+  const nguoi = chu, o = fs.doc(trangCua(nguoi.kho, l.trang), l.idDong), oNk = fs.doc(trangCua(nguoi.kho, 'NhatKy'), l.id);
   return fs.runTransaction(db, async (gd) => {
-    const cu = await gd.get(o);
-    if (l.loai === 'them') { if (!cu.exists()) gd.set(o, dongDayDu(l.trang, l.dong)); return; }
+    const tinhLuot = await xinLuot(gd, nguoi), cu = await gd.get(o);
+    if (l.loai === 'them') { if (!cu.exists()) { tinhLuot(); gd.set(o, dongDayDu(l.trang, l.dong)); } return; }
     if (l.loai === 'xoa' && !cu.exists()) return;
     if (!cu.exists()) throw loiHan('“' + l.ten + '” đã bị xóa ở nơi khác, chưa ghi thay đổi');
     const d = cu.data(), nk = dongNhatKy(l, d);
     if (nk && (await gd.get(oNk)).exists()) return;
     if (!khopDong(l, d)) throw loiHan('“' + l.ten + '” đã đổi ở nơi khác, chưa ghi thay đổi');
+    tinhLuot();
     if (l.loai === 'xoa') { gd.delete(o); return; }
     gd.update(o, CACH_AP_DUNG[l.loai](d, l));
     if (nk) gd.set(oNk, nk);
@@ -198,13 +286,15 @@ async function guiHangCho() {
     try { await guiLenh(l); } catch (e) {
       if (hangCho[0] !== l) continue;
       loi = e.message;
-      if (e.code === 'permission-denied') { datTrangThai('khongQuyen'); break; }
+      const t = biTuChoi(e, chu);
+      if (t) { datTrangThai(t); break; }
+      if (e.hetLuot) { loi += '. Thay đổi vẫn giữ trong máy'; henGui = setTimeout(guiHangCho, 6e5); break; }
       if (!e.boHan && e.code !== 'invalid-argument') {
         l.lanThu++; luuLS(KHOA_HANG_CHO, hangCho); loi = 'Chưa lưu được, đang thử lại';
         henGui = setTimeout(guiHangCho, Math.min(6e4, 2000 * 2 ** l.lanThu)); // chậm dần, tối đa 1 phút
         break;
       }
-      docLai = true; // lệnh không thể ghi: bỏ khỏi hàng và lấy lại dữ liệu đúng
+      docLai = true; haiNam = null; // lệnh không thể ghi: bỏ khỏi hàng và lấy lại dữ liệu đúng
     }
     if (hangCho[0] !== l) continue; // đã đổi người trong lúc gửi
     soLenhDaGhi++; hangCho.shift(); luuLS(KHOA_HANG_CHO, hangCho); phatGhi(loi);
