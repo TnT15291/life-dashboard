@@ -1,10 +1,13 @@
 node_modules/
 .firebase/
 .wrangler/
-.dev.vars
+.dev.vars*
+.env
+.env.*
 *.log
 *.key.json
 service-account*.json
+life-dashboard-*.json
 # Thông tin riêng: chỉ có trên máy. Bản mẫu để điền có đuôi .mau
 firestore.rules
 apps-script/CauHinh.gs

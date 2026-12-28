@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-FIREBASE_PROJECT_ID = "DIEN_MA_DU_AN_FIREBASE"
+FIREBASE_PROJECT_ID = "life-dashboard-b53e1"
 
 # Bí mật, đặt bằng lệnh, không ghi ở đây:
 #   npx wrangler secret put MCP_KHOA
