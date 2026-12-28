@@ -69,7 +69,6 @@ export const BIEU_MAU = {
   TaiChinh: { ten: 'Thu chi', o: [['Loai', 'Loại', 'chon', { chon: ['Chi', 'Thu'] }], ['SoTien', 'Số tiền (đồng)', 'tien', CAN], ['Nhom', 'Nhóm', 'goiy', CAN], ['ChiTiet', 'Chi tiết', 'goiy'], ['Thang', 'Tháng', 'month', CAN], GHI_CHU] },
   YTuong: { ten: 'Ý tưởng', o: [['Ten', 'Ý tưởng', 'text', CAN], ...BON_DIEM] },
   SucKhoe: { ten: 'Buổi tập', o: [['Loai', 'Môn', 'goiy', CAN], ['Phut', 'Số phút', 'number', SO_NGUYEN], ['Km', 'Số km', 'number', SO_LE], ['Ngay', 'Ngày', 'date', CAN], GHI_CHU] },
-  Viec: { ten: 'Chấm ưu tiên', o: [['Ten', 'Tên việc', 'text', CAN], ['Nhom', 'Nhóm', 'goiy'], ...BON_DIEM] },
   ThanhQua: { ten: 'Kết quả tuần', o: [['GhiChu', 'Đã giải quyết được gì', 'textarea', CAN], ['VanDeDaGiaiQuyet', 'Số vấn đề', 'number', SO_NGUYEN], ['GioTapTrungSau', 'Giờ tập trung sâu', 'number', SO_LE], ['YTuongGatBo', 'Ý tưởng gạt bỏ', 'number', SO_NGUYEN], ['Tuan', 'Ngày đầu tuần', 'date', CAN]] },
   NhatKyNgay: { ten: 'Nhật ký', o: [['HoatDong', 'Đã làm gì', 'textarea', CAN], ['MucCamXuc', 'Thấy thế nào', 'diem', { chon: MUC_CAM_XUC }], ['CamXuc', 'Cảm xúc', 'goiy'], ['ViTri', 'Vị trí', 'goiy'], ['Ngay', 'Ngày', 'date', CAN], ['Gio', 'Giờ', 'time'], GHI_CHU] },
   GioTietKiem: { ten: 'Việc có AI', o: [['Viec', 'Tên việc', 'text', CAN], ['PhutTruocKhiCoAI', 'Phút khi tự làm', 'number', SO_NGUYEN], ['PhutCoAI', 'Phút khi có AI', 'number', SO_NGUYEN], ['SoLanMoiTuan', 'Số lần mỗi tuần', 'number', SO_LE]] }

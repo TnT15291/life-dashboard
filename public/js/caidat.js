@@ -1,7 +1,7 @@
 // Hộp Cài đặt: giao diện sáng tối, khóa API của AI, xuất ra Drive, tài khoản. Chỉ tải khi bấm Cài đặt.
 // Màu và khóa AI chỉ áp dụng cho máy đang dùng.
 import { DICH_VU_AI, docAI, luuAI, thuKhoaAI, docNen, luuNen, coXuatDrive, xuatDrive, laChuApp, dangXuat } from './api.js';
-import { h, homNay, ngayNgan, moHop, hoiLai, chonMot } from './ui.js';
+import { h, homNay, ngayNgan, moHop, hoiLai, chonMot, thongBao } from './ui.js';
 
 const nut = (chu, lam, lop = 'nut') => h('button', { type: 'button', class: lop, onclick: lam }, chu);
 
@@ -60,12 +60,16 @@ function phanXuat(lanCuoi) {
     h('p', { class: 'mo' }, 'Tự xuất mỗi tối khoảng 21 giờ: số liệu tuần, tháng, quý, năm, vào thư mục Bo nho/AppsScript. File có cả thu chi và sức khỏe, đừng chia sẻ thư mục này.'));
 }
 
+const phanNguoiDung = (dong) => h('div', { class: 'phan-cd' }, h('h3', {}, 'Người dùng'),
+  h('p', { class: 'mo' }, 'Ai đang dùng app, giới hạn số lượt mỗi ngày, khóa hoặc xóa.'),
+  h('div', { class: 'hang-nut' }, nut('Quản lý người dùng', () => { dong(); import('./nguoidung.js').then((m) => m.hopNguoiDung(), () => thongBao('Chưa mở được. Kiểm tra mạng rồi thử lại.')); })));
+
 /** tk: { daVao, lanXuat, conCho(), taiLai } lấy từ app.js. */
 export function hopCaiDat(tk) {
   moHop('Cài đặt', (dong) => {
     const nen = phanNen();
     nen.addEventListener('input', (e) => e.stopPropagation()); // đổi màu không tính là đang nhập dở
-    return h('div', { class: 'cai-dat' }, nen, phanAI(), tk.daVao && laChuApp() ? phanXuat(tk.lanXuat) : '', tk.daVao ? h('div', { class: 'phan-cd' }, h('h3', {}, 'Tài khoản'), h('div', { class: 'hang-nut' },
+    return h('div', { class: 'cai-dat' }, nen, phanAI(), tk.daVao && laChuApp() ? [phanNguoiDung(dong), phanXuat(tk.lanXuat)] : '', tk.daVao ? h('div', { class: 'phan-cd' }, h('h3', {}, 'Tài khoản'), h('div', { class: 'hang-nut' },
       nut('Lấy dữ liệu mới', () => { dong(); tk.taiLai(); }),
       nut('Đăng xuất', () => {
         dong();

@@ -14,6 +14,8 @@ const lenh = (loai, trang, d, them = {}) => ghi({ loai, trang, idDong: d._id, te
 const moLai = (v, trangThaiCu) => lenh('molai', 'CongViec', v, { trangThaiCu });
 function xong(v) { lenh('xong', 'CongViec', v); thongBao('Đã xong “' + v.Ten + '”', 'Hoàn tác', () => moLai(v, v.TrangThai)); }
 function huy(v) { lenh('huy', 'CongViec', v); thongBao('Đã hủy “' + v.Ten + '”', 'Hoàn tác', () => moLai(v, v.TrangThai)); }
+/** Thêm một dòng mới, kèm các cột người dùng không phải nhập. Trả về mã dòng. */
+const themDong = (trang, d) => ghi({ loai: 'them', trang, ten: d[COT[trang][0]], dong: { ...d, ...{ YTuong: { NgayCham: homNay() }, CongViec: { SoLanHoan: 0 } }[trang] } });
 const hoan = (v) => hopHoan(v, (n) => { lenh('hoan', 'CongViec', v, { hanMoi: n }); thongBao('Đã hoãn sang ' + hanDoc(n, homNay()).toLowerCase()); });
 
 /** Các giá trị đã dùng ở từng cột, hay dùng nhất đứng trước. */
@@ -34,15 +36,13 @@ export function hopThem(dl, trangDau) {
     TaiChinh: { Thang: thangXem || nay.slice(0, 7), Loai: 'Chi' }, SucKhoe: { Ngay: nay }, ThanhQua: { Tuan: x.thuHai(nay) },
     NhatKyNgay: { Ngay: nay, Gio: x.raNgayGio(new Date()).slice(11) }
   };
-  const ngam = { YTuong: { NgayCham: nay }, Viec: { Xong: false }, CongViec: { SoLanHoan: 0 } };
   moHop('Thêm mới', (dong) => {
     const o = h('div', { class: 'them-nhanh' });
-    const luu = (trang, d) => ghi({ loai: 'them', trang, ten: d[COT[trang][0]], dong: { ...d, ...ngam[trang] } });
-    const cau = oGhiCau(dong, (chu) => import('./ghinhanh.js').then((m) => m.ghiNhanh(o, chu, dl, { goiY: (t) => goiY(dl, t), luu, dong, quayLai: () => chon(trangDau) })));
+    const cau = oGhiCau(dong, (chu) => import('./ghinhanh.js').then((m) => m.ghiNhanh(o, chu, dl, { goiY: (t) => goiY(dl, t), luu: themDong, dong, quayLai: () => chon(trangDau) })));
     const chon = (trang) => o.replaceChildren(
       cau,
       h('div', { class: 'loai', role: 'group', 'aria-label': 'Loại' }, Object.entries(BIEU_MAU).map(([t, b]) => h('button', { type: 'button', 'aria-pressed': String(t === trang), onclick: () => chon(t) }, b.ten))),
-      bieuMau(trang, san[trang] || {}, goiY(dl, trang), (d) => { dong(); luu(trang, d); thongBao('Đã thêm'); }));
+      bieuMau(trang, san[trang] || {}, goiY(dl, trang), (d) => { dong(); themDong(trang, d); thongBao('Đã thêm'); }));
     chon(trangDau);
     return o;
   });
@@ -80,7 +80,7 @@ const ds = (...muc) => h('ul', { class: 'ds' }, muc);
 const gap = (ma, chu, noiDung) => h('details', { class: 'gap', 'data-d': ma }, h('summary', {}, icon('check-circle'), h('span', {}, chu), icon('caret-right')), noiDung);
 const nhan = (...chu) => { const c = chu.filter(Boolean); return c.length ? h('span', { class: 'nhan' }, c.map((t) => t instanceof Node ? t : h('span', {}, t))) : ''; };
 const than = (d, lam, ...con) => h('button', { type: 'button', class: 'than', 'data-k': 't' + d._id, onclick: lam }, con);
-const oXong = (v, lam, roi = false) => h('button', { type: 'button', class: 'o-xong' + (roi ? ' roi' : ''), 'data-k': 'x' + v._id, 'aria-label': (roi ? 'Bỏ đánh dấu: ' : 'Xong: ') + v.Ten, onclick: lam }, h('span', {}, icon('check')));
+const oXong = (v, lam) => h('button', { type: 'button', class: 'o-xong', 'data-k': 'x' + v._id, 'aria-label': 'Xong: ' + v.Ten, onclick: lam }, h('span', {}, icon('check')));
 const nhom = (ten, ...con) => h('section', {}, h('h2', {}, ten), con);
 
 /** Cột dọc có nhãn. gt: [{ so, nhan, ghi }], i nổi bật là hôm nay. */
@@ -172,25 +172,6 @@ function manViec(dl, cd) {
   ];
 }
 
-/* ---------- Việc: ưu tiên ---------- */
-
-const LOP_UT = { 'Làm gấp': 'gap-ngay', 'Lên lịch': 'len-lich' };
-const diemO = (v) => h('span', { class: 'diem ' + (LOP_UT[v.nhomUT] || '') }, v.diem === null ? '?' : soVN(v.diem));
-/** Bốn mục chấm, mỗi mục một vạch 5 nấc. */
-const bonDiem = (v) => v.diem === null ? h('span', { class: 'mo' }, 'Bấm để chấm điểm') : h('span', { class: 'bon-diem' }, [['Ảnh hưởng', v.AnhHuong], ['Khẩn cấp', v.KhanCap], ['Phù hợp', v.PhuHop], ['Công sức', v.CongSuc]]
-  .map(([ten, n]) => h('span', {}, ten, h('b', {}, String(n)))));
-
-function manUuTien(dl, cd) {
-  const kq = x.xuLyViec(dl.trang.Viec, cd);
-  const dong = (v) => h('li', { class: 'viec cham' }, oXong(v, () => lenh('danhDau', 'Viec', v, { xong: !v.xong }), v.xong),
-    than(v, () => hopSua(dl, 'Viec', v), h('span', { class: 'ten' + (v.xong ? ' gach' : '') }, v.Ten), v.xong ? '' : bonDiem(v)), diemO(v));
-  return [
-    h('p', { class: 'mo' }, 'Điểm = ảnh hưởng × khẩn cấp × phù hợp ÷ công sức.'),
-    kq.nhom.length ? kq.nhom.map((n) => nhom(n.ten, ds(n.ds.map(dong)))) : trong('Bấm “Thêm” rồi chấm 4 mục từ 1 đến 5, app sẽ xếp thứ tự cho bạn.'),
-    kq.xong.length ? gap('ut', 'Đã xong ' + kq.xong.length + ' việc', ds(kq.xong.map(dong))) : ''
-  ];
-}
-
 /* ---------- Việc: dàn trải ---------- */
 
 function manDanTrai(dl, cd) {
@@ -208,12 +189,32 @@ function manDanTrai(dl, cd) {
 
 /* ---------- Việc: ý tưởng ---------- */
 
+const LOP_UT = { 'Làm gấp': 'gap-ngay', 'Lên lịch': 'len-lich' };
+const diemO = (v) => h('span', { class: 'diem ' + (LOP_UT[v.nhomUT] || '') }, v.diem === null ? '?' : soVN(v.diem));
+/** Bốn mục chấm, mỗi mục một vạch 5 nấc. */
+const bonDiem = (v) => v.diem === null ? h('span', { class: 'mo' }, 'Bấm để chấm điểm') : h('span', { class: 'bon-diem' }, [['Ảnh hưởng', v.AnhHuong], ['Khẩn cấp', v.KhanCap], ['Phù hợp', v.PhuHop], ['Công sức', v.CongSuc]]
+  .map(([ten, n]) => h('span', {}, ten, h('b', {}, String(n)))));
+
 function manYTuong(dl, cd) {
   const kq = x.xuLyYTuong(dl.trang.YTuong, cd);
   const dat = (v, trangThai) => lenh('chotYTuong', 'YTuong', v, { trangThai });
-  const chot = (v, trangThai) => { dat(v, trangThai); thongBao((trangThai === 'Gạt bỏ' ? 'Đã gạt bỏ “' : 'Đã chọn làm “') + v.Ten + '”', 'Hoàn tác', () => dat(v, '')); };
+  const gatBo = (v) => { dat(v, 'Gạt bỏ'); thongBao('Đã gạt bỏ “' + v.Ten + '”', 'Hoàn tác', () => dat(v, '')); };
+  // Chọn làm thì ý tưởng thành một việc có hạn. Hai lệnh riêng, mỗi lệnh một dòng. Đã có việc trùng tên đang mở thì chỉ chốt.
+  const chonLam = (v) => {
+    if ((dl.trang.CongViec || []).some((d) => d.Ten === v.Ten && !['Xong', 'Hủy'].includes(d.TrangThai))) {
+      dat(v, 'Chọn làm');
+      return thongBao('Đã chọn làm, việc này có sẵn ở Theo hạn', 'Hoàn tác', () => dat(v, ''));
+    }
+    moHop('Chọn làm “' + v.Ten + '”', (dong) => [h('p', { class: 'mo' }, 'Ý tưởng sẽ thành một việc ở Theo hạn. Nên đổi tên thành bước đầu tiên cần làm.'),
+      bieuMau('CongViec', { Ten: v.Ten, HanChot: x.congNgay(homNay(), 7), TrangThai: 'Chưa làm' }, goiY(dl, 'CongViec'), (d) => {
+        dong();
+        const id = themDong('CongViec', d);
+        dat(v, 'Chọn làm');
+        thongBao('Đã thêm việc “' + d.Ten + '” vào Theo hạn', 'Hoàn tác', () => { lenh('xoa', 'CongViec', { _id: id, Ten: d.Ten }); dat(v, ''); });
+      })]);
+  };
   const the = (v) => h('li', { class: 'the-y' }, than(v, () => hopSua(dl, 'YTuong', v), h('span', { class: 'ten' }, v.Ten), bonDiem(v)), diemO(v),
-    h('div', { class: 'hang-nut' }, h('button', { type: 'button', class: 'nut dam', onclick: () => chot(v, 'Chọn làm') }, icon('check'), 'Chọn làm'), h('button', { type: 'button', class: 'nut', onclick: () => chot(v, 'Gạt bỏ') }, icon('prohibit'), 'Gạt bỏ')));
+    h('div', { class: 'hang-nut' }, h('button', { type: 'button', class: 'nut dam', onclick: () => chonLam(v) }, icon('check'), 'Chọn làm'), h('button', { type: 'button', class: 'nut', onclick: () => gatBo(v) }, icon('prohibit'), 'Gạt bỏ')));
   const daChot = (v) => h('li', { class: 'viec' }, h('div', { class: 'than' }, h('span', { class: 'ten' }, v.Ten), nhan(v.TrangThai, ngayNgan(v.NgayChot))), nutBam('Xét lại', () => dat(v, '')));
   return [
     kq.cho.length ? nhom(kq.cho.length + ' ý tưởng chờ chốt', h('ul', { class: 'cac-y' }, kq.cho.map(the))) : trong('Không có ý tưởng nào chờ chốt. Ghi lại ngay khi vừa nghĩ ra.'),
@@ -319,7 +320,7 @@ function manBaoCao(dl) {
 export const MUC = [
   { ma: 'homnay', ten: 'Tổng quan', icon: 'house', man: [{ ma: 'homnay', ten: 'Tổng quan', icon: 'house', ve: manHomNay, them: 'CongViec' }] },
   { ma: 'viec', ten: 'Việc', icon: 'list-checks', man: [
-    { ma: 'viec', ten: 'Theo hạn', tenMay: 'Việc theo hạn', icon: 'calendar-dots', ve: manViec, them: 'CongViec' }, { ma: 'uutien', ten: 'Ưu tiên', icon: 'ranking', ve: manUuTien, them: 'Viec' },
+    { ma: 'viec', ten: 'Theo hạn', tenMay: 'Việc theo hạn', icon: 'calendar-dots', ve: manViec, them: 'CongViec' },
     { ma: 'dantrai', ten: 'Dàn trải', icon: 'squares-four', ve: manDanTrai, them: 'CongViec' }] },
   { ma: 'ytuong', ten: 'Ý tưởng', icon: 'lightbulb', man: [{ ma: 'ytuong', ten: 'Ý tưởng', icon: 'lightbulb', ve: manYTuong, them: 'YTuong' }] },
   { ma: 'tien', ten: 'Tiền', icon: 'wallet', man: [{ ma: 'tien', ten: 'Tiền', icon: 'wallet', ve: manTien, them: 'TaiChinh' }] },

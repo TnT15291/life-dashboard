@@ -61,15 +61,6 @@ export function tinhDiem(r) {
 }
 export const nhomUuTien = (diem, cd) => diem === null ? 'Chưa chấm' : diem >= cd.NguongLamGap ? 'Làm gấp' : diem >= cd.NguongLenLich ? 'Lên lịch' : 'Để sau';
 
-export function xuLyViec(rows = [], cd) {
-  const ds = rows.map((r) => { const diem = tinhDiem(r); return { ...r, diem, nhomUT: nhomUuTien(diem, cd), xong: r.Xong === true }; })
-    .sort((a, b) => (b.diem ?? -1) - (a.diem ?? -1));
-  return {
-    nhom: ['Làm gấp', 'Lên lịch', 'Để sau', 'Chưa chấm'].map((ten) => ({ ten, ds: ds.filter((v) => !v.xong && v.nhomUT === ten) })).filter((n) => n.ds.length),
-    xong: ds.filter((v) => v.xong)
-  };
-}
-
 /** Việc đang mở trải ra bao nhiêu nhóm; việc nào bị hoãn nhiều. */
 export function xuLyDanTrai(mo) {
   const dem = (cot) => {
