@@ -1,12 +1,11 @@
 // Máy chủ MCP cho Claude đọc ghi dashboard. Không đụng mạng: nhận một "kho" (Firestore thật hoặc giả trong bộ nhớ),
 // nên kiểm tra được bằng npm test. Cách mỗi lệnh đổi một dòng lấy từ lenh.js của app (wrangler gói kèm lúc deploy).
-import { COT, CACH_AP_DUNG, dongNhatKy, dongDayDu, khopDong } from '../../public/js/lenh.js';
+import { COT, CACH_AP_DUNG, THUNG_RAC, dongNhatKy, dongDayDu, dongThungRac, khopDong } from '../../public/js/lenh.js';
 
 export const PHIEN_BAN_HO_TRO = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const TRANG_DOC = Object.keys(COT);
 const TRANG_THEM = TRANG_DOC.filter((t) => t !== 'NhatKy' && t !== 'CaiDat');
 const TRANG_SUA = TRANG_DOC.filter((t) => t !== 'NhatKy');
-export const THUNG_RAC = 'ThungRac'; // ngoài firestore.rules: app không thấy, chỉ Claude xem và khôi phục
 
 const ngayGioVN = (d = new Date()) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
@@ -138,7 +137,7 @@ async function ghiLenh(kho, l) {
     if (!cu) throw new LoiDung(`Không thấy dòng ${l.idDong} trong ${l.trang}. Đọc lại bằng xem_du_lieu.`);
     if (!khopDong(l, cu)) throw new LoiDung(`Dòng ${l.idDong} giờ có ${COT[l.trang][0]} là "${cu[COT[l.trang][0]]}", không phải "${l.ten}". Chưa ghi gì.`);
     if (l.loai === 'xoa') { // xóa mềm: chép vào thùng rác rồi xóa, trong cùng giao dịch
-      gd.dat(THUNG_RAC, l.idDong, { ...cu, _trang: l.trang, _xoaLuc: l.thoiGian });
+      gd.dat(THUNG_RAC, l.idDong, dongThungRac(l, cu));
       gd.xoa(l.trang, l.idDong);
       return { _id: l.idDong, _trang: l.trang, ...cu };
     }

@@ -7,7 +7,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - Mọi đọc ghi dữ liệu chỉ nằm trong `public/js/api.js`. Giao diện không gọi fetch trực tiếp.
 - Ghi lạc quan: đổi màn hình ngay qua `CACH_AP_DUNG[loai]`, lệnh xếp hàng, gửi ngầm, mất mạng thì chờ, lỗi thì thử lại và báo.
 - Firestore là dữ liệu chính, mỗi trang Sheet cũ là một collection. Sheet chỉ là bản sao do `apps-script/DongBo.gs` ghi; app không đọc Sheet.
-- Mỗi lệnh ghi đúng MỘT dòng (kèm dòng NhatKy nếu có) trong một giao dịch. Trước khi ghi, đọc lại dòng đó và so khớp cột đầu (Ten); lệch thì báo lỗi, không ghi. Gửi lại cùng một lệnh không được ghi hai lần.
+- Mỗi lệnh ghi đúng MỘT dòng (kèm dòng NhatKy hoặc ThungRac nếu có) trong một giao dịch. Form Sửa chỉ gửi ô đã đổi (`cotDaDoi`). Hoãn sang đúng ngày cũ thì không ghi. Trước khi ghi, đọc lại dòng đó và so khớp cột đầu (Ten); lệch thì báo lỗi, không ghi. Gửi lại cùng một lệnh không được ghi hai lần.
 - Tên cột theo tiêu đề dòng 1 của Sheet, khai báo ở `COT` trong `public/js/lenh.js`. Không đổi tên cột. Cột công thức (Diem, DiemUuTien, NhomUuTien, PhutTietKiemMoiTuan) không lưu, app tự tính.
 - Cột DiaBan: Tân đã bỏ khỏi giao diện (21/12/2026). Vẫn giữ trong `COT` và Sheet để không mất dữ liệu cũ; không hiện lại.
 - Ngày yyyy-MM-dd, giờ HH:mm, tháng yyyy-MM, tiền là số đồng. Dòng của chủ app: UserId trống.
@@ -21,7 +21,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 - Dùng Firestore Lite, không dùng bản đầy đủ (vượt ngân sách dung lượng).
 - Trên localhost app luôn dùng bộ giả lập và dữ liệu giả.
 
-- Máy chủ MCP cho Claude (27/12/2026): `mcp-worker/`, Cloudflare Workers gói miễn phí (Tân không muốn gói Blaze). Đọc ghi Firestore qua REST bằng tài khoản dịch vụ vai trò Cloud Datastore User (secret `GOOGLE_SA_KEY`); khóa connector ở secret `MCP_KHOA`, nằm trong đường dẫn, sai khóa trả 404. Chỉ kho chủ app (collection gốc). Xóa là xóa mềm: chép dòng vào collection `ThungRac` (kèm `_trang`, `_xoaLuc`) rồi xóa, trong một giao dịch; `khoi_phuc_dong` đưa về. `ThungRac` không có trong firestore.rules nên app không đọc được. Mọi lệnh ghi khác đi qua `CACH_AP_DUNG`, `dongNhatKy`, `khopDong` của `public/js/lenh.js` (wrangler gói kèm). Tài khoản dịch vụ bỏ qua firestore.rules, nên giới hạn cột và trang nằm ở `src/mcp.js`. Giữ mỗi lượt gọi dưới 10 ms CPU (gói miễn phí). Thêm công cụ thì thêm bài trong `test/mcp.test.js`.
+- Máy chủ MCP cho Claude (27/12/2026): `mcp-worker/`, Cloudflare Workers gói miễn phí (Tân không muốn gói Blaze). Đọc ghi Firestore qua REST bằng tài khoản dịch vụ vai trò Cloud Datastore User (secret `GOOGLE_SA_KEY`); khóa connector ở secret `MCP_KHOA`, nằm trong đường dẫn, sai khóa trả 404. Chỉ kho chủ app (collection gốc). Xóa là xóa mềm: chép dòng vào collection `ThungRac` (kèm `_trang`, `_xoaLuc`) rồi xóa, trong một giao dịch; `khoi_phuc_dong` đưa về. Nút Xóa trong app của chủ cũng chép vào `ThungRac` (`dongThungRac` trong `lenh.js`); firestore.rules chỉ cho app ghi vào, không cho đọc. Khách thì xóa hẳn. Mọi lệnh ghi khác đi qua `CACH_AP_DUNG`, `dongNhatKy`, `khopDong` của `public/js/lenh.js` (wrangler gói kèm). Tài khoản dịch vụ bỏ qua firestore.rules, nên giới hạn cột và trang nằm ở `src/mcp.js`. Giữ mỗi lượt gọi dưới 10 ms CPU (gói miễn phí). Thêm công cụ thì thêm bài trong `test/mcp.test.js`.
 
 ## Ngân sách tốc độ (đo trên Android, 4G)
 - Hiện dữ liệu lần trước: dưới 1 giây. Dữ liệu mới: dưới 2 giây.

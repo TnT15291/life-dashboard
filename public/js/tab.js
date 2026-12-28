@@ -1,7 +1,7 @@
 // Nội dung các màn hình. Mỗi hàm nhận dữ liệu và trả về phần tử; khung và điều hướng ở app.js.
 import * as x from './xuly.js';
-import { COT } from './lenh.js';
-import { ghi, aiDangDung } from './api.js';
+import { COT, cotDaDoi } from './lenh.js';
+import { ghi, aiDangDung, laChuApp } from './api.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, thuNgan, ngayNgan, tien, soVN, hanDoc, thongBao, moHop, hoiLai, bieuMau, hopHoan, BIEU_MAU } from './ui.js';
 
@@ -14,7 +14,10 @@ const lenh = (loai, trang, d, them = {}) => ghi({ loai, trang, idDong: d._id, te
 const moLai = (v, trangThaiCu) => lenh('molai', 'CongViec', v, { trangThaiCu });
 function xong(v) { lenh('xong', 'CongViec', v); thongBao('Đã xong “' + v.Ten + '”', 'Hoàn tác', () => moLai(v, v.TrangThai)); }
 function huy(v) { lenh('huy', 'CongViec', v); thongBao('Đã hủy “' + v.Ten + '”', 'Hoàn tác', () => moLai(v, v.TrangThai)); }
-const hoan = (v) => hopHoan(v, (n) => { lenh('hoan', 'CongViec', v, { hanMoi: n }); thongBao('Đã hoãn sang ' + hanDoc(n, homNay()).toLowerCase()); });
+const hoan = (v) => hopHoan(v, (n) => {
+  if (n === v.HanChot) return thongBao('Hạn vốn đã là ' + hanDoc(n, homNay()).toLowerCase() + ', không tính là hoãn');
+  lenh('hoan', 'CongViec', v, { hanMoi: n }); thongBao('Đã hoãn sang ' + hanDoc(n, homNay()).toLowerCase());
+});
 
 /** Các giá trị đã dùng ở từng cột, hay dùng nhất đứng trước. */
 function goiY(dl, trang) {
@@ -65,9 +68,14 @@ function oGhiCau(dong, tach) {
 }
 function hopSua(dl, trang, d, nutThem = () => []) {
   const ten = d.Ten || d.Viec || d.HoatDong || d.ChiTiet || d.Loai || d.GhiChu || 'dòng này';
-  moHop('Sửa ' + BIEU_MAU[trang].ten.toLowerCase(), (dong) => bieuMau(trang, d, goiY(dl, trang), (moi) => { dong(); lenh('sua', trang, d, { dong: moi }); thongBao('Đã lưu'); }, [
+  moHop('Sửa ' + BIEU_MAU[trang].ten.toLowerCase(), (dong) => bieuMau(trang, d, goiY(dl, trang), (moi) => {
+    const doi = cotDaDoi(d, moi);
+    dong();
+    if (Object.keys(doi).length) lenh('sua', trang, d, { dong: doi });
+    thongBao('Đã lưu');
+  }, [
     nutThem(dong),
-    h('button', { type: 'button', class: 'nut-xoa', onclick: () => { dong(); hoiLai('Xóa hẳn “' + ten + '”?', 'Xóa', () => { lenh('xoa', trang, d); thongBao('Đã xóa'); }); } }, icon('trash'), 'Xóa')
+    h('button', { type: 'button', class: 'nut-xoa', onclick: () => { dong(); hoiLai(laChuApp() ? 'Xóa “' + ten + '”? Dòng này vào thùng rác, nhờ Claude khôi phục được.' : 'Xóa hẳn “' + ten + '”?', 'Xóa', () => { lenh('xoa', trang, d); thongBao('Đã xóa'); }); } }, icon('trash'), 'Xóa')
   ]));
 }
 
