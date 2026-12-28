@@ -37,12 +37,12 @@ const MAN_HINH = {
 
 const danhDau = (a, dung) => { if (dung) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); };
 
-/** Điện thoại: 5 mục, Tổng quan ở giữa, nút Thêm nổi ở góc. Máy tính: nút Thêm rồi mọi phần, cách nhau theo mục. */
+/** Điện thoại: 5 mục, Tổng quan ở giữa, nút Thêm nổi ở góc. Máy tính: nút Thêm rồi mọi phần, cách đều nhau. */
 function veDieuHuong() {
   const muc = (ma, hinh, ten, them = {}) => h('a', { href: '#' + ma, ...them }, icon(hinh), icon(hinh + '-fill'), h('span', {}, ten));
   const nutThem = h('button', { type: 'button', id: 'nutThem', 'aria-label': 'Thêm mới', onclick: () => hopThem(dl, manNay().them) }, icon('plus'), h('span', {}, 'Thêm'));
   if (mayTinh.matches) {
-    $('dieuHuong').replaceChildren(nutThem, ...MAN.map((t) => muc(t.ma, t.icon, t.tenMay || t.ten, { 'data-man': t.ma, class: t.ma === t.muc.man[0].ma ? 'dau-muc' : '' })));
+    $('dieuHuong').replaceChildren(nutThem, ...MAN.map((t) => muc(t.ma, t.icon, t.tenMay || t.ten, { 'data-man': t.ma })));
   } else {
     const [giua, ...ben] = MUC.map((m) => muc(m.ma, m.icon, m.ten, { 'data-muc': m.ma }));
     giua.className = 'giua';

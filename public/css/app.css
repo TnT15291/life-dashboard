@@ -337,7 +337,6 @@ input, textarea, select { width: 100%; min-width: 0; min-height: 48px; padding: 
   #dieuHuong a { display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 48px; padding: 0 14px; font-size: 15px; }
   #dieuHuong a .icon, #dieuHuong a[aria-current] .icon + .icon { width: 24px; height: 24px; padding: 0; background: none; }
   #dieuHuong a[aria-current] { background: var(--lot); }
-  #dieuHuong .dau-muc:not(:nth-child(2)) { margin-top: 16px; }
   #nutThem, #nutThem.lanh { position: static; transform: none; visibility: visible; border: 0; width: 100%; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; margin-bottom: 12px; }
   #nutThem .icon { width: 22px; height: 22px; }
   #nutThem span { display: inline; }
