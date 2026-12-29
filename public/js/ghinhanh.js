@@ -1,7 +1,7 @@
 // Ghi nhanh: một câu nói thường thành việc, thu chi, buổi tập, ý tưởng. AI chỉ đề xuất, bạn xem rồi mới lưu.
 // Chỉ gửi đi: câu bạn gõ, ngày hôm nay, tên các nhóm. Không gửi việc hay số tiền đã ghi.
 import { hoiAI } from './api.js';
-import { congNgay, hanLanSau, CHI_TIET_SAN, TEN_LAP } from './xuly.js';
+import { congNgay, hanLanSau, CHI_TIET_SAN, NHOM_VIEC, TEN_LAP } from './xuly.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, hanDoc, ngayNgan, tien, soVN, moHop, bieuMau, thongBao, BIEU_MAU } from './ui.js';
 
@@ -29,12 +29,13 @@ Quy tắc:
 - lapLai chỉ dùng cho việc, khi câu nói rõ là lặp lại: "tuan" (hằng tuần, mỗi tuần, thứ hai hằng tuần), "thang" (hằng tháng, mỗi tháng, ngày 5 hằng tháng), "nam" (hằng năm, mỗi năm). Còn lại là "khong". Kiểu lặp khác như hằng ngày hay hai tuần một lần thì để "khong" và ghi kiểu lặp vào ghiChu. Bỏ phần lặp lại khỏi ten.
 - Việc lặp lại: ngay là lần gần nhất kể từ hôm nay. Ngày ngoài lịch bên dưới thì tự tính. Câu không nói ngày hay thứ nào thì ngay là "".
 - Tiền: k hoặc nghìn là 1.000; trăm là 100.000; tr, triệu, củ là 1.000.000; "1tr2" là 1200000; "45" đi với món ăn uống nhỏ là 45000.
-- nhom: dùng đúng tên trong danh sách nếu hợp, không hợp thì để "" với việc và "Khác" với tiền.
+- nhom: dùng đúng tên trong danh sách nếu hợp, không hợp thì để "Khác".
+- Nhóm việc: "Công việc" là việc cơ quan, báo cáo, họp. "Đời sống hằng ngày" là gia đình, nhà cửa, mua sắm, hóa đơn, sức khỏe. "Dự án" là dự án làm riêng như viết phần mềm, app.
 - Viết hoa chữ đầu của ten và chiTiet, giữ nguyên tên riêng.
 - Câu không có gì để ghi thì trả {"muc": []}.
 
 Lịch: ${lich.join(', ')}.
-Nhóm việc: ${ke(nhom.viec)}.
+Nhóm việc: ${ke(NHOM_VIEC)}.
 Nhóm chi: ${ke(nhom.chi.map((n) => n + (CHI_TIET_SAN[n] ? ' (' + CHI_TIET_SAN[n].join(', ') + ')' : '')))}.
 Nhóm thu: ${ke(nhom.thu)}.
 Môn tập: ${ke(nhom.tap)}.`;
@@ -51,7 +52,7 @@ export function raDong(tra, nhom, nay) {
       const LapLai = Object.hasOwn(LAP, m.lapLai) ? LAP[m.lapLai] : '';
       // AI hay trả ngày đã qua ("ngày 5 hằng tháng" lúc cuối tháng): dời tới kỳ đầu tiên từ hôm nay.
       const sau = LapLai && n && n < nay ? hanLanSau({ LapLai, HanChot: n }, nay) : { han: n, goc: '' };
-      return { trang: 'CongViec', dong: { Ten: ten, HanChot: sau.han, Gio: n || LapLai ? gio(m.gio) : '', LapLai, NgayGoc: sau.goc, Nhom: trung(m.nhom, nhom.viec), TrangThai: 'Chưa làm', GhiChu } };
+      return { trang: 'CongViec', dong: { Ten: ten, HanChot: sau.han, Gio: n || LapLai ? gio(m.gio) : '', LapLai, NgayGoc: sau.goc, Nhom: NHOM_VIEC.find((v) => v.toLowerCase() === chu(m.nhom).toLowerCase()) || '', TrangThai: 'Chưa làm', GhiChu } };
     }
     if (m?.loai === 'chi' || m?.loai === 'thu') return { trang: 'TaiChinh', dong: { Loai: m.loai === 'chi' ? 'Chi' : 'Thu', SoTien: Math.round(so(m.soTien) || 0), Nhom: trung(m.nhom, nhom[m.loai]) || 'Khác', ChiTiet: chu(m.chiTiet) || ten, Thang: (n || nay).slice(0, 7), GhiChu } };
     if (m?.loai === 'tap' && ten) return { trang: 'SucKhoe', dong: { Loai: trung(ten, nhom.tap), Phut: so(m.phut), Km: so(m.km), Ngay: n || nay, GhiChu } };
@@ -72,7 +73,7 @@ function tomTat({ trang, dong: d }, nay) {
 /** Hỏi AI rồi thay nội dung hộp Thêm (o) bằng danh sách xem trước. cc: { goiY(trang), luu(trang, dòng), dong(), quayLai() } lấy từ tab.js. */
 export async function ghiNhanh(o, cau, dl, cc) {
   const nay = homNay(), tc = cc.goiY('TaiChinh');
-  const nhom = { viec: cc.goiY('CongViec').Nhom || [], chi: tc.Nhom(() => 'Chi'), thu: tc.Nhom(() => 'Thu'), tap: cc.goiY('SucKhoe').Loai || [] };
+  const nhom = { chi: tc.Nhom(() => 'Chi'), thu: tc.Nhom(() => 'Thu'), tap: cc.goiY('SucKhoe').Loai || [] };
   const muc = raDong(await hoiAI(loiDan(nhom, nay), cau, KHUON), nhom, nay);
   if (!muc.length) throw new Error('Không thấy việc, tiền hay buổi tập nào trong câu này. Thử viết rõ hơn.');
   const sua = (m) => moHop('Sửa ' + BIEU_MAU[m.trang].ten.toLowerCase(), (dong) => bieuMau(m.trang, m.dong, cc.goiY(m.trang), (moi) => { dong(); m.dong = moi; ve(); }));

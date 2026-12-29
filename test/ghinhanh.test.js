@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 Object.assign(globalThis, { location: { hostname: 'localhost', search: '' }, localStorage: { getItem: () => null }, window: { addEventListener() {} } });
 const { raDong, loiDan, conThieu } = await import('../public/js/ghinhanh.js');
-const nhom = { viec: ['Cá nhân'], chi: [], thu: [], tap: [] }, nay = '2026-12-29';
+const nhom = { chi: [], thu: [], tap: [] }, nay = '2026-12-29';
 const viec = (m) => raDong({ muc: [{ loai: 'viec', ten: 'Đóng tiền nhà', ...m }] }, nhom, nay)[0];
 
 test('ghi một câu: kiểu lặp của việc', () => {
@@ -24,5 +24,8 @@ test('ghi một câu: việc lặp lại thiếu hạn thì phải điền mới
   assert.equal(conThieu(viec({ lapLai: 'thang', ngay: '2027-01-05' })), false);
   assert.equal(conThieu(raDong({ muc: [{ loai: 'chi', ten: 'Cà phê', soTien: 0 }] }, nhom, nay)[0]), true);
   assert.equal('LapLai' in raDong({ muc: [{ loai: 'chi', ten: 'Nhà', soTien: 5, lapLai: 'thang' }] }, nhom, nay)[0].dong, false);
+});
+test('ghi một câu: nhóm việc chỉ lấy trong danh sách', () => {
+  assert.deepEqual(['công việc', 'Đời sống hằng ngày', 'Dự án', 'Báo cáo', '', undefined].map((n) => viec({ nhom: n }).dong.Nhom), ['Công việc', 'Đời sống hằng ngày', 'Dự án', '', '', '']);
 });
 test('ghi một câu: lời dặn có quy tắc lặp', () => { assert.match(loiDan(nhom, nay), /lapLai chỉ dùng cho việc/); });

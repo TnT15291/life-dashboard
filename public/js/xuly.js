@@ -9,6 +9,8 @@ export const thuHai = (s) => congNgay(s, -((tuNgay(s).getDay() + 6) % 7));
 const so = (v) => Number(v) || 0;
 const laNgay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 
+// Nhóm của việc. Giữ đúng tên "Dự án": XuatBoNho.gs đếm số dự án đang mở theo tên này.
+export const NHOM_VIEC = ['Công việc', 'Đời sống hằng ngày', 'Dự án', 'Khác'];
 /** Kiểu lặp lại của việc: giá trị ở cột LapLai và tên để đọc. Trống là một lần. */
 export const TEN_LAP = { 'Tuần': 'Hằng tuần', 'Tháng': 'Hằng tháng', 'Năm': 'Hằng năm' };
 /** Ngày goc cộng n tuần, tháng hoặc năm. Tháng không có ngày đó thì lấy ngày cuối tháng (31/1 thành 28/2). */

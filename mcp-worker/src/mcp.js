@@ -1,5 +1,6 @@
 // Máy chủ MCP cho Claude đọc ghi dashboard. Không đụng mạng: nhận một "kho" (Firestore thật hoặc giả trong bộ nhớ),
 // nên kiểm tra được bằng npm test. Cách mỗi lệnh đổi một dòng lấy từ lenh.js của app (wrangler gói kèm lúc deploy).
+import { NHOM_VIEC } from '../../public/js/xuly.js';
 import { COT, CACH_AP_DUNG, dongNhatKy, dongDayDu, khopDong, lanSau } from '../../public/js/lenh.js';
 
 export const PHIEN_BAN_HO_TRO = ['2025-11-25', '2025-06-18', '2025-03-26'];
@@ -36,7 +37,7 @@ const CONG_CU = [
   },
   {
     name: 'them_dong',
-    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3... Việc lặp lại ở CongViec: đặt LapLai là "Tuần", "Tháng" hoặc "Năm" kèm HanChot; để trống là một lần.',
+    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3... Việc lặp lại ở CongViec: đặt LapLai là "Tuần", "Tháng" hoặc "Năm" kèm HanChot; để trống là một lần. Nhom của CongViec là một trong: ' + NHOM_VIEC.join(', ') + '.',
     inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_THEM }, dong: { type: 'object' }, banThu: { type: 'integer', minimum: 1, description: 'Bản thứ mấy của cùng một nội dung trong ngày, mặc định 1.' } }, required: ['trang', 'dong'], additionalProperties: false }
   },
   {
@@ -112,7 +113,8 @@ function kiemCot(trang, obj) {
     if (k === 'UserId' && v) throw new LoiDung('Không đặt UserId');
     if (k === 'NgayGoc') throw new LoiDung('Cột NgayGoc do app tự tính, không đặt');
     if (trong(v)) { if (k === COT[trang][0]) throw new LoiDung(`Cột ${k} không được để trống`); return; }
-    const kh = trang === 'TaiChinh' && k === 'Loai' ? [(x) => x === 'Thu' || x === 'Chi', '"Thu" hoặc "Chi"'] : KHUON[k];
+    const kh = trang === 'TaiChinh' && k === 'Loai' ? [(x) => x === 'Thu' || x === 'Chi', '"Thu" hoặc "Chi"']
+      : trang === 'CongViec' && k === 'Nhom' ? [(x) => NHOM_VIEC.includes(x), 'một trong: ' + NHOM_VIEC.join(', ') + ' (hoặc để trống)'] : KHUON[k];
     if (kh && !kh[0](v)) throw new LoiDung(`Cột ${k} phải là ${kh[1]}, đang nhận ${JSON.stringify(v)}. Chưa ghi gì.`);
   });
   if (trang === 'CongViec' && ('NgayXong' in obj || laXong(obj.TrangThai))) throw new LoiDung(DUNG_LENH);

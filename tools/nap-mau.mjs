@@ -21,24 +21,24 @@ const thangTruoc = n(-Number(nay.slice(8))).slice(0, 7);
 const cv = (Ten, Nhom, DiaBan, han, them = {}) => ({ Ten, Nhom, DiaBan, HanChot: han === null ? '' : n(han), TrangThai: 'Chưa làm', SoLanHoan: 0, ...them });
 const MAU = {
   CongViec: [
-    cv('Gửi số liệu tháng cho văn phòng', 'Báo cáo', '', -2, { SoLanHoan: 3 }),
-    cv('Gọi lại cho thôn Đông', 'Khảo sát', 'Xã A', -1, { SoLanHoan: 1 }),
-    cv('Viết báo cáo tuần', 'Báo cáo', '', 0, { Gio: '09:00' }),
-    cv('Họp giao ban', 'Báo cáo', '', 0, { Gio: '14:00' }),
-    cv('Sửa vòi nước bếp', 'Cá nhân', '', 0),
-    cv('Kiểm tra hồ sơ xã B', 'Khảo sát', 'Xã B', 1, { Gio: '08:30' }),
-    cv('Đặt lịch khám răng', 'Cá nhân', '', 1, { SoLanHoan: 2 }),
+    cv('Gửi số liệu tháng cho văn phòng', 'Công việc', '', -2, { SoLanHoan: 3 }),
+    cv('Gọi lại cho thôn Đông', 'Công việc', 'Xã A', -1, { SoLanHoan: 1 }),
+    cv('Viết báo cáo tuần', 'Công việc', '', 0, { Gio: '09:00' }),
+    cv('Họp giao ban', 'Công việc', '', 0, { Gio: '14:00' }),
+    cv('Sửa vòi nước bếp', 'Đời sống hằng ngày', '', 0),
+    cv('Kiểm tra hồ sơ xã B', 'Công việc', 'Xã B', 1, { Gio: '08:30' }),
+    cv('Đặt lịch khám răng', 'Đời sống hằng ngày', '', 1, { SoLanHoan: 2 }),
     cv('Thu thập yêu cầu app đặt hàng', 'Dự án', '', 3, { TrangThai: 'Thu thập yêu cầu', GhiChu: 'Hỏi khách về cách tính công nợ' }),
-    cv('Đi xã C lấy mẫu phiếu', 'Khảo sát', 'Xã C', 3),
-    cv('Gặp tổ dân phố', 'Khảo sát', 'Xã A', 4),
+    cv('Đi xã C lấy mẫu phiếu', 'Công việc', 'Xã C', 3),
+    cv('Gặp tổ dân phố', 'Công việc', 'Xã A', 4),
     cv('Tổng hợp phiếu khảo sát', 'Khảo sát', 'Xã A', 6),
-    cv('Soạn kế hoạch quý', 'Báo cáo', '', 8),
+    cv('Soạn kế hoạch quý', 'Công việc', '', 8),
     cv('Dựng bản thử app đặt hàng', 'Dự án', '', 12, { TrangThai: 'Đang làm' }),
-    cv('Đóng tiền nhà', 'Cá nhân', '', 2, { LapLai: 'Tháng' }),
-    cv('Dọn ổ đĩa ảnh cũ', 'Cá nhân', '', null),
-    cv('Nộp phiếu xã C', 'Khảo sát', 'Xã C', -3, { TrangThai: 'Xong', NgayXong: n(-3) }),
-    cv('Báo cáo tuần trước', 'Báo cáo', '', -7, { TrangThai: 'Xong', NgayXong: n(-6) }),
-    cv('Đóng tiền điện', 'Cá nhân', '', -5, { TrangThai: 'Xong', NgayXong: n(-5) })
+    cv('Đóng tiền nhà', 'Đời sống hằng ngày', '', 2, { LapLai: 'Tháng' }),
+    cv('Dọn ổ đĩa ảnh cũ', 'Đời sống hằng ngày', '', null),
+    cv('Nộp phiếu xã C', 'Công việc', 'Xã C', -3, { TrangThai: 'Xong', NgayXong: n(-3) }),
+    cv('Báo cáo tuần trước', 'Công việc', '', -7, { TrangThai: 'Xong', NgayXong: n(-6) }),
+    cv('Đóng tiền điện', 'Đời sống hằng ngày', '', -5, { TrangThai: 'Xong', NgayXong: n(-5) })
   ],
   Viec: [['Tự động hóa báo cáo tuần', 'Báo cáo', 5, 4, 4, 3], ['Học Firestore cơ bản', 'Dự án', 4, 2, 4, 2], ['Sắp xếp lại hồ sơ khảo sát', 'Khảo sát', 4, 3, 3, 4], ['Viết blog kỹ thuật', 'Cá nhân', 3, 1, 4, 4], ['Đổi gói internet', 'Cá nhân', '', '', '', '']]
     .map(([Ten, Nhom, AnhHuong, KhanCap, PhuHop, CongSuc]) => ({ Ten, Nhom, AnhHuong, KhanCap, PhuHop, CongSuc, Xong: false }))

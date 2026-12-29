@@ -158,7 +158,7 @@ test('giá trị sai khuôn bị từ chối, không ghi gì', async () => {
     hoan({ hanMoi: '2026-13-45' }), hoan({ hanMoi: '2026-12-30', gio: '8h' }),
     ['sua_dong', { trang: 'CongViec', id: 'b', ten: 'Việc xong rồi', thayDoi: { TrangThai: 'Chưa làm' } }],
     ['sua_dong', { trang: 'YTuong', id: 'y', ten: 'Ý tưởng A', thayDoi: { TrangThai: 'Gạt bỏ' } }],
-    them('CongViec', { Ten: 'x', TrangThai: 'Xong' }), them('TaiChinh', { Thang: '12/2026', Loai: 'Chi', SoTien: 1 }),
+    them('CongViec', { Ten: 'x', TrangThai: 'Xong' }), them('CongViec', { Ten: 'x', Nhom: 'Nhóm lạ' }), them('TaiChinh', { Thang: '12/2026', Loai: 'Chi', SoTien: 1 }),
     them('TaiChinh', { Thang: '2026-12', Loai: 'Chi', SoTien: '50.000' }), them('TaiChinh', { Thang: '2026-12', Loai: 'chi', SoTien: 1 }), them('TaiChinh', { Thang: '2026-12', SoTien: -1 }),
     them('NhatKyNgay', { Ngay: homNay, MucCamXuc: 6 }), them('ThanhQua', { Tuan: '2026-12-22' }), them('Viec', { Ten: 'x', Xong: 'true' })
   ]) assert.equal((await cc(k, ten, a)).isError, true, JSON.stringify(a));
