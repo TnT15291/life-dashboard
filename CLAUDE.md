@@ -48,6 +48,6 @@ Xuất Drive: đã đẩy script và mở địa chỉ web app (21/12/2026), ch�
 Còn lại: Tân bật sao lưu ra Sheet (`batSaoLuu`), đo tốc độ trên Android; lịch hôm nay (LichHomNay); in báo cáo; quy tắc ghi cho Claude.
 Cần so với Code.gs cũ khi có: nhãn chốt ý tưởng (đang dùng "Chọn làm", "Gạt bỏ"), tên nhóm ưu tiên, cách tính dàn trải.
 
-Trợ lý AI: ghi bằng một câu trong hộp Thêm (21/12/2026, `public/js/ghinhanh.js`, tải khi dùng). AI chỉ đề xuất, Tân xem rồi mới lưu. Chỉ gửi đi câu vừa gõ, ngày hôm nay và tên các nhóm; không gửi việc hay số tiền đã ghi. Mới thử bằng câu trả lời giả lập, chưa thử với khóa thật. Claude chọn sẵn Haiku 5.5 cho khóa mới.
+Trợ lý AI: ghi bằng một câu trong hộp Thêm (21/12/2026, `public/js/ghinhanh.js`, tải khi dùng). AI chỉ đề xuất, Tân xem rồi mới lưu. Hiểu việc lặp hằng tuần, tháng, năm (29/12/2026); `raDong` tự dời hạn đã qua tới kỳ kế tiếp, thiếu hạn thì bắt điền. Chỉ gửi đi câu vừa gõ, ngày hôm nay và tên các nhóm; không gửi việc hay số tiền đã ghi. Mới thử bằng câu trả lời giả lập, chưa thử với khóa thật. Claude chọn sẵn Haiku 5.5 cho khóa mới.
 
 Phần gợi ý bỏ, Tân chưa duyệt: lưu báo cáo thành Google Doc, công tắc xuất tự động trong Cài đặt. Hỏi Tân trước khi bỏ hẳn.
