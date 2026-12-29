@@ -43,7 +43,7 @@ Người dùng: Tân, viết tiếng Việt, gọi "bạn", xưng "mình". Trả
 
 ## Tình trạng
 Đã có: màn hình Tổng quan và các phần nội dung, ghi lạc quan, PWA, quy tắc bảo mật, script chuyển và sao lưu Sheet.
-Đã lên https://life-dashboard-b53e1.web.app (20/12/2026). Đưa bản mới: `npm run deploy`; script Sheet: `clasp push` trong `apps-script/`.
+Đã lên https://life-dashboard-b53e1.web.app (20/12/2026). Đưa bản mới: tăng số `KHO` trong `sw.js` (không tăng thì app đang mở không báo "Có bản mới"), rồi `npm run deploy`; script Sheet: `clasp push` trong `apps-script/`.
 Xuất Drive: đã đẩy script và mở địa chỉ web app (21/12/2026), chờ Tân chạy `batXuat` để cấp quyền; trước đó địa chỉ trả 403.
 Đã chuyển 40 dòng từ Sheet lên Firestore (21/12/2026), không chạy lại `chuyenSheetSangFirestore`. Từ lúc này app mới là nơi nhập chính.
 Còn lại: Tân bật sao lưu ra Sheet (`batSaoLuu`), đo tốc độ trên Android; lịch hôm nay (LichHomNay); in báo cáo; quy tắc ghi cho Claude.

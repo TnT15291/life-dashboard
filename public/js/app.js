@@ -128,12 +128,31 @@ window.addEventListener('online', veTinhTrang);
 window.addEventListener('offline', veTinhTrang);
 const tuLamMoi = () => {
   if (document.visibilityState !== 'visible') return;
+  xetBanMoi();
   if (ngayVe !== homNay()) ve(); // qua nửa đêm
   lamMoiNeuCu(docCaiDat(dl?.trang.CaiDat).PhutLamMoi);
 };
+/* ---------- Bản mới của app ---------- */
+
+// sw.js đổi (tăng KHO) thì trình duyệt tải trọn bản mới rồi mới thay bản cũ. Trang đang mở vẫn là bản cũ, nên báo để tải lại.
+let dangKy = null, lucXet = Date.now();
+/** App nằm nền rồi bật lại thì trang không tải lại, nên tự hỏi bản mới, cách nhau ít nhất 10 phút. */
+function xetBanMoi() {
+  if (!dangKy || Date.now() - lucXet < 6e5) return;
+  lucXet = Date.now();
+  dangKy.update().catch(() => {}); // mất mạng thì lần sau hỏi lại
+}
+const oBanMoi = h('div', { id: 'banMoi', role: 'status' });
+$('dau').after(oBanMoi);
+// Trên máy mình không bật, để sửa code là thấy ngay. Thử bằng ?sw=1.
+if ('serviceWorker' in navigator && (!['localhost', '127.0.0.1'].includes(location.hostname) || location.search === '?sw=1')) {
+  // Lần đầu cài thì chưa có bản cũ nào, không báo.
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {
+    oBanMoi.replaceChildren(h('span', {}, 'Có bản mới'), h('button', { type: 'button', onclick: () => location.reload() }, 'Tải lại'));
+  });
+  navigator.serviceWorker.register('/sw.js').then((r) => { dangKy = r; }, (e) => console.warn(e));
+}
+
 document.addEventListener('visibilitychange', tuLamMoi);
 setInterval(tuLamMoi, 6e4);
 khoiDong();
-
-// Trên máy mình không bật, để sửa code là thấy ngay. Thử bằng ?sw=1.
-if ('serviceWorker' in navigator && (!['localhost', '127.0.0.1'].includes(location.hostname) || location.search === '?sw=1')) navigator.serviceWorker.register('/sw.js');
