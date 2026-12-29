@@ -8,6 +8,24 @@ export const cachNgay = (a, b) => Math.round((tuNgay(b) - tuNgay(a)) / 864e5);
 export const thuHai = (s) => congNgay(s, -((tuNgay(s).getDay() + 6) % 7));
 const so = (v) => Number(v) || 0;
 const laNgay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+
+/** Kiểu lặp lại của việc: giá trị ở cột LapLai và tên để đọc. Trống là một lần. */
+export const TEN_LAP = { 'Tuần': 'Hằng tuần', 'Tháng': 'Hằng tháng', 'Năm': 'Hằng năm' };
+/** Ngày goc cộng n tuần, tháng hoặc năm. Tháng không có ngày đó thì lấy ngày cuối tháng (31/1 thành 28/2). */
+function congKy(goc, lap, n) {
+  if (lap === 'Tuần') return congNgay(goc, 7 * n);
+  const [y, m, d] = goc.split('-').map(Number), thang = m - 1 + n * (lap === 'Năm' ? 12 : 1);
+  return raNgay(new Date(y, thang, Math.min(d, new Date(y, thang + 1, 0).getDate())));
+}
+/** Hạn của lần sau: kỳ đầu tiên sau hạn hiện tại và không nằm trước homNay. Tính từ NgayGoc nên hoãn một lần không làm lệch các lần sau.
+ *  Không lặp hoặc chưa có hạn thì trả về null. */
+export function hanLanSau(v, homNay) {
+  if (!Object.hasOwn(TEN_LAP, v.LapLai || '') || !laNgay(v.HanChot)) return null;
+  const goc = laNgay(v.NgayGoc) ? v.NgayGoc : v.HanChot;
+  let n = 1, han;
+  do han = congKy(goc, v.LapLai, n++); while (han <= v.HanChot || han < homNay);
+  return { han, goc: han.slice(8) === goc.slice(8) || v.LapLai === 'Tuần' ? '' : goc }; // chỉ nhớ gốc khi ngày bị lùi về cuối tháng
+}
 const DONG = ['Xong', 'Hủy'];
 
 export function docCaiDat(rows = []) {

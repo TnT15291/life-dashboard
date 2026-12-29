@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as x from '../public/js/xuly.js';
-import { apDungLenh, khopDong, dongNhatKy } from '../public/js/lenh.js';
+import { apDungLenh, khopDong, dongNhatKy, lanSau } from '../public/js/lenh.js';
 
 import { xuLyNam } from '../public/js/baocao.js';
 
@@ -58,6 +58,30 @@ test('áp dụng một lệnh hai lần vẫn ra một kết quả', () => {
   const them = { id: 'l2', loai: 'them', trang: 'CongViec', idDong: 'l2', dong: { Ten: 'b' } };
   apDungLenh(d, them); apDungLenh(d, them);
   assert.equal(d.trang.CongViec.length, 2);
+});
+test('việc lặp lại: hạn lần sau', () => {
+  const han = (LapLai, HanChot, nay, NgayGoc) => x.hanLanSau({ LapLai, HanChot, NgayGoc }, nay)?.han;
+  assert.deepEqual([han('Tuần', '2026-12-28', '2026-12-28'), han('Tháng', '2026-12-05', '2026-12-05'), han('Năm', '2026-12-05', '2026-12-05')], ['2027-01-04', '2027-01-05', '2027-12-05']);
+  assert.deepEqual([han('', '2026-12-05', '2026-12-05'), han(undefined, '2026-12-05', '2026-12-05'), han('Tháng', '', '2026-12-05'), han('lạ', '2026-12-05', '2026-12-05')], [undefined, undefined, undefined, undefined]);
+  assert.equal(han('Tháng', '2026-12-20', '2026-12-03'), '2027-01-20', 'xong sớm vẫn sang kỳ sau');
+  assert.equal(han('Tuần', '2026-12-01', '2026-12-29'), '2026-12-29', 'trễ nhiều kỳ: nhảy tới kỳ đầu tiên từ hôm nay');
+  assert.equal(han('Tháng', '2026-12-08', '2026-12-08', '2026-12-05'), '2027-01-05', 'hoãn không làm lệch lần sau');
+  // Ngày 31 và 29/2: tháng thiếu ngày thì lấy ngày cuối, tháng sau trở lại đúng ngày.
+  const chuoi = (LapLai, HanChot, n) => { let v = { Ten: 'a', LapLai, HanChot }, id = 'x'; const kq = []; while (n--) { const s = lanSau(v, id, v.HanChot); v = s.dong; id = s.id; kq.push(id + ' ' + v.HanChot); } return kq; };
+  assert.deepEqual(chuoi('Tháng', '2026-12-31', 4), ['x_2 2027-01-31', 'x_3 2027-02-28', 'x_4 2027-03-31', 'x_5 2027-04-30']);
+  assert.deepEqual(chuoi('Năm', '2028-02-29', 4).map((s) => s.slice(4)), ['2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']);
+});
+test('việc lặp lại: hoãn nhớ hạn gốc, sửa hạn thì bỏ, lần sau sạch', () => {
+  const dl = { trang: { CongViec: [{ _id: '1', Ten: 'a', HanChot: '2026-12-05', LapLai: 'Tháng', Gio: '08:00', TrangThai: 'Đang làm', SoLanHoan: 0 }] } }, d = () => dl.trang.CongViec[0];
+  const lam = (l) => apDungLenh(dl, { trang: 'CongViec', idDong: '1', ten: 'a', id: l.hanMoi, ...l });
+  lam({ loai: 'hoan', hanMoi: '2026-12-07', soLanHoan: 1 }); lam({ loai: 'hoan', hanMoi: '2026-12-09', soLanHoan: 2 });
+  assert.equal(d().NgayGoc, '2026-12-05');
+  const s = lanSau(d(), '1', '2026-12-09');
+  assert.deepEqual([s.id, s.dong.HanChot, s.dong.TrangThai, s.dong.SoLanHoan, s.dong.Gio, s.dong.LapLai, s.dong.NgayGoc], ['1_2', '2027-01-05', 'Chưa làm', 0, '08:00', 'Tháng', '']);
+  lam({ loai: 'sua', dong: { Ten: 'a', HanChot: '2026-12-09', LapLai: 'Tháng' } });
+  assert.equal(d().NgayGoc, '2026-12-05', 'sửa ô khác không đụng gốc');
+  lam({ loai: 'sua', dong: { Ten: 'a', HanChot: '2026-12-10', LapLai: 'Tháng' } });
+  assert.equal(d().NgayGoc, '');
 });
 test('so khớp cột đầu trước khi ghi', () => {
   const l = { loai: 'sua', trang: 'CongViec', ten: 'cũ', dong: { Ten: 'mới' } };

@@ -8,8 +8,10 @@
 var TRANG_DB = ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKiem', 'ThanhQua', 'NhatKyNgay', 'NhatKy', 'CaiDat'];
 // Trang mới chưa có trong Sheet: sao lưu tự tạo với dòng tiêu đề này (giống COT trong public/js/lenh.js).
 var TRANG_TU_TAO = { NhatKyNgay: ['Ngay', 'Gio', 'HoatDong', 'CamXuc', 'MucCamXuc', 'ViTri', 'GhiChu', 'UserId'] };
+// Cột mới của trang đã có trong Sheet: sao lưu tự thêm tiêu đề vào cuối dòng 1 nếu chưa có.
+var COT_THEM = { CongViec: ['LapLai', 'NgayGoc'] };
 var COT_TINH = ['DiemUuTien', 'NhomUuTien', 'Diem', 'PhutTietKiemMoiTuan']; // cột công thức trong Sheet: không chép, không ghi đè
-var COT_NGAY = ['HanChot', 'NgayXong', 'NgayCham', 'NgayChot', 'Ngay', 'HanCu', 'HanMoi', 'Tuan'];
+var COT_NGAY = ['HanChot', 'NgayXong', 'NgayCham', 'NgayChot', 'Ngay', 'HanCu', 'HanMoi', 'Tuan', 'NgayGoc'];
 var MUI_GIO = 'Asia/Ho_Chi_Minh';
 
 /** Chỉ đếm, không ghi gì. Xem nhật ký để biết dòng nào sẽ được chuyển. */
@@ -51,6 +53,7 @@ function saoLuuRaSheet() {
       if (!sh) { if (!ds.length) return; sh = taoTrang_(ss, t); } // chỉ tạo trang mới khi đã có dòng để chép
       var cu = docTrang_(sh, chu);
       if (!ds.length && cu.cuaToi.length) { Logger.log(t + ': Firestore trống, giữ nguyên Sheet'); return; }
+      if (ds.length) themCot_(sh, COT_THEM[t] || []);
       ds.forEach(function (d) { if ('UserId' in d) d.UserId = chu; }); // trả lại mã của bạn như trong Sheet cũ
       ghiTrang_(sh, ds.concat(cu.nguoiKhac.map(function (d) { return d.cot; })));
     });
@@ -67,6 +70,14 @@ function taoTrang_(ss, t) {
   var sh = ss.insertSheet(t);
   sh.getRange(1, 1, 1, TRANG_TU_TAO[t].length).setValues([TRANG_TU_TAO[t]]);
   return sh;
+}
+
+function themCot_(sh, ten) {
+  var m = sh.getLastColumn(), dau = sh.getRange(1, 1, 1, m).getValues()[0].map(function (h) { return String(h).trim(); });
+  var thieu = ten.filter(function (c) { return dau.indexOf(c) < 0; });
+  if (!thieu.length) return;
+  if (m + thieu.length > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), m + thieu.length - sh.getMaxColumns());
+  sh.getRange(1, m + 1, 1, thieu.length).setValues([thieu]);
 }
 
 function docTrang_(sh, chu) {

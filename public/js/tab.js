@@ -1,7 +1,7 @@
 // Nội dung các màn hình. Mỗi hàm nhận dữ liệu và trả về phần tử; khung và điều hướng ở app.js.
 import * as x from './xuly.js';
-import { COT } from './lenh.js';
-import { ghi, aiDangDung, layHaiNam, docHaiNam } from './api.js';
+import { COT, lanSau } from './lenh.js';
+import { ghi, coDong, aiDangDung, layHaiNam, docHaiNam } from './api.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, thuNgan, ngayNgan, tien, soVN, hanDoc, thongBao, moHop, hoiLai, bieuMau, hopHoan, BIEU_MAU } from './ui.js';
 
@@ -12,8 +12,22 @@ export const datVeLai = (f) => { veLai = f; };
 
 const lenh = (loai, trang, d, them = {}) => ghi({ loai, trang, idDong: d._id, ten: d[COT[trang][0]], ...them });
 const moLai = (v, trangThaiCu) => lenh('molai', 'CongViec', v, { trangThaiCu });
-function xong(v) { lenh('xong', 'CongViec', v); thongBao('Đã xong “' + v.Ten + '”', 'Hoàn tác', () => moLai(v, v.TrangThai)); }
-function huy(v) { lenh('huy', 'CongViec', v); thongBao('Đã hủy “' + v.Ten + '”', 'Hoàn tác', () => moLai(v, v.TrangThai)); }
+/** Xong hoặc hủy. Việc lặp lại thì thêm lần sau bằng một lệnh riêng; lần sau có sẵn (việc từng mở lại) thì thôi. */
+function dongViecLai(loai, v, coLanSau = true) {
+  const sau = coLanSau ? lanSau(v, v._id, homNay()) : null, them = sau && !coDong('CongViec', sau.id);
+  lenh(loai, 'CongViec', v);
+  if (them) ghi({ loai: 'them', trang: 'CongViec', idDong: sau.id, ten: v.Ten, dong: sau.dong });
+  thongBao((loai === 'xong' ? 'Đã xong “' : 'Đã hủy “') + v.Ten + '”' + (sau ? '. Lần sau: ' + hanDoc(sau.dong.HanChot, homNay()) : ''), 'Hoàn tác', () => {
+    if (them) lenh('xoa', 'CongViec', { _id: sau.id, Ten: v.Ten });
+    moLai(v, v.TrangThai);
+  });
+}
+const xong = (v) => dongViecLai('xong', v);
+function huy(v) {
+  if (!lanSau(v, v._id, homNay())) return dongViecLai('huy', v);
+  const nut = (chu, coLanSau) => (dong) => h('button', { type: 'button', class: 'nut', onclick: () => { dong(); dongViecLai('huy', v, coLanSau); } }, chu);
+  moHop('Hủy “' + v.Ten + '”', (dong) => [h('p', { class: 'mo' }, 'Việc này lặp lại ' + x.TEN_LAP[v.LapLai].toLowerCase() + '.'), h('div', { class: 'hang-nut' }, nut('Chỉ lần này', true)(dong), nut('Dừng lặp lại', false)(dong))]);
+}
 /** Thêm một dòng mới, kèm các cột người dùng không phải nhập. Trả về mã dòng. */
 const themDong = (trang, d) => ghi({ loai: 'them', trang, ten: d[COT[trang][0]], dong: { ...d, ...{ YTuong: { NgayCham: homNay() }, CongViec: { SoLanHoan: 0 } }[trang] } });
 const hoan = (v) => hopHoan(v, (n) => { lenh('hoan', 'CongViec', v, { hanMoi: n }); thongBao('Đã hoãn sang ' + hanDoc(n, homNay()).toLowerCase()); });
@@ -107,7 +121,7 @@ function dongViec(dl, v, nay, coHan) {
   return h('li', { class: 'viec ' + v.muc },
     oXong(v, () => xong(v)),
     than(v, () => moSuaViec(dl, v), h('span', { class: 'ten' }, v.Ten),
-      nhan(v.Gio && h('b', {}, v.Gio), coHan && h('span', { class: v.muc === 'tre' ? 'cam' : '' }, hanDoc(v.HanChot, nay)), v.Nhom, tinhTrang, soLan > 0 && 'Hoãn ' + soLan + ' lần')),
+      nhan(v.Gio && h('b', {}, v.Gio), coHan && h('span', { class: v.muc === 'tre' ? 'cam' : '' }, hanDoc(v.HanChot, nay)), x.TEN_LAP[v.LapLai], v.Nhom, tinhTrang, soLan > 0 && 'Hoãn ' + soLan + ' lần')),
     nutNho('Hoãn', 'clock', v, () => hoan(v)), nutNho('Hủy', 'prohibit', v, () => huy(v)));
 }
 // VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
@@ -127,7 +141,7 @@ function manHomNay(dl, cd) {
   // Thẻ đầu là việc nên làm ngay, các thẻ sau vuốt sang để xem.
   const theViec = (d, i) => h('section', { class: 'o the-viec' + (i ? '' : ' chinh'), 'aria-label': i ? d.Ten : 'Việc tiếp theo' },
     h('button', { type: 'button', class: 'viec-chinh', onclick: () => moSuaViec(dl, d) }, h('span', { class: 'to' }, d.Ten),
-      nhan(d.Gio && h('b', {}, d.Gio), !homNayCo && (hanDoc(d.HanChot, nay) || 'Chưa có hạn'), d.Nhom, Number(d.SoLanHoan) > 0 && 'Hoãn ' + d.SoLanHoan + ' lần'), d.GhiChu && h('span', { class: 'ghi-chu' }, d.GhiChu)),
+      nhan(d.Gio && h('b', {}, d.Gio), !homNayCo && (hanDoc(d.HanChot, nay) || 'Chưa có hạn'), x.TEN_LAP[d.LapLai], d.Nhom, Number(d.SoLanHoan) > 0 && 'Hoãn ' + d.SoLanHoan + ' lần'), d.GhiChu && h('span', { class: 'ghi-chu' }, d.GhiChu)),
     h('div', { class: 'hang-nut' }, [['Xong', 'check', xong, i ? 'nut-chinh' : 'nut-sang'], ['Hoãn', 'clock', hoan, i ? 'nut' : 'nut-vien'], ['Hủy', 'prohibit', huy, i ? 'nut' : 'nut-vien']].map(([ten, hinh, lam, lop]) =>
       h('button', { type: 'button', class: lop, 'data-k': ten + (i ? d._id : 'chinh'), 'aria-label': ten + ': ' + d.Ten, onclick: () => lam(d) }, icon(hinh), ten))));
   const theNgay = (c) => {

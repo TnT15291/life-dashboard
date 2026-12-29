@@ -25,7 +25,7 @@ export const soVN = (n) => (Number(n) || 0).toLocaleString('vi-VN', { maximumFra
 export function hanDoc(s, nay) {
   if (!s) return '';
   const c = cachNgay(nay, s);
-  return c < 0 ? 'Trễ ' + -c + ' ngày' : c === 0 ? 'Hôm nay' : c === 1 ? 'Ngày mai' : tenThu(s) + ' ' + ngayNgan(s);
+  return c < 0 ? 'Trễ ' + -c + ' ngày' : c === 0 ? 'Hôm nay' : c === 1 ? 'Ngày mai' : tenThu(s) + ' ' + ngayNgan(s) + (c > 180 && s.slice(0, 4) !== nay.slice(0, 4) ? '/' + s.slice(0, 4) : '');
 }
 
 /* ---------- Thông báo và hộp thoại ---------- */
@@ -60,12 +60,12 @@ export function hoiLai(cauHoi, nut, lam) {
 /* ---------- Biểu mẫu thêm và sửa ---------- */
 
 // Mỗi ô: [cột, nhãn, kiểu, tùy chọn]. Kiểu: text, textarea, goiy, chon, diem, tien, number, date, time, month.
-// diem lưu số 1 đến 5; tùy chọn chon đặt tên cho từng mức.
+// diem lưu số 1 đến 5; tùy chọn chon đặt tên cho từng mức. canKhi: ô này bắt buộc khi cột kia có giá trị.
 const BON_DIEM = [['AnhHuong', 'Ảnh hưởng', 'diem'], ['KhanCap', 'Khẩn cấp', 'diem'], ['PhuHop', 'Phù hợp', 'diem'], ['CongSuc', 'Công sức', 'diem']];
 const GHI_CHU = ['GhiChu', 'Ghi chú', 'textarea'];
 const CAN = { required: true }, SO_NGUYEN = { min: 0, step: 1 }, SO_LE = { min: 0, step: 'any' };
 export const BIEU_MAU = {
-  CongViec: { ten: 'Việc', o: [['Ten', 'Tên việc', 'text', CAN], ['HanChot', 'Hạn', 'date'], ['Gio', 'Giờ', 'time'], ['Nhom', 'Nhóm', 'goiy'], ['TrangThai', 'Tình trạng', 'goiy'], GHI_CHU] },
+  CongViec: { ten: 'Việc', o: [['Ten', 'Tên việc', 'text', CAN], ['HanChot', 'Hạn', 'date', { canKhi: 'LapLai' }], ['Gio', 'Giờ', 'time'], ['LapLai', 'Lặp lại', 'chon', { chon: [['', 'Một lần'], 'Tuần', 'Tháng', 'Năm'] }], ['Nhom', 'Nhóm', 'goiy'], ['TrangThai', 'Tình trạng', 'goiy'], GHI_CHU] },
   TaiChinh: { ten: 'Thu chi', o: [['Loai', 'Loại', 'chon', { chon: ['Chi', 'Thu'] }], ['SoTien', 'Số tiền (đồng)', 'tien', CAN], ['Nhom', 'Nhóm', 'goiy', CAN], ['ChiTiet', 'Chi tiết', 'goiy'], ['Thang', 'Tháng', 'month', CAN], GHI_CHU] },
   YTuong: { ten: 'Ý tưởng', o: [['Ten', 'Ý tưởng', 'text', CAN], ...BON_DIEM] },
   SucKhoe: { ten: 'Buổi tập', o: [['Loai', 'Môn', 'goiy', CAN], ['Phut', 'Số phút', 'number', SO_NGUYEN], ['Km', 'Số km', 'number', SO_LE], ['Ngay', 'Ngày', 'date', CAN], GHI_CHU] },
@@ -85,8 +85,8 @@ export function chonMot(nhan, ten, cac, v) {
 
 /** goiY: { cột: [giá trị hay dùng] hoặc (lay) => [...] khi gợi ý tùy ô khác }. luu(dong) nhận giá trị mọi ô. them: nút phụ cạnh nút Lưu. */
 export function bieuMau(trang, giaTri, goiY, luu, them = []) {
-  const lay = {}, veGoiY = [];
-  const hang = BIEU_MAU[trang].o.map(([cot, nhan, kieu, tc = {}]) => {
+  const lay = {}, veGoiY = [], xetCan = [];
+  const hang = BIEU_MAU[trang].o.map(([cot, nhan, kieu, { canKhi, ...tc } = {}]) => {
     const id = 'o' + ++soO, v = giaTri[cot] ?? '';
     if (kieu === 'chon' || kieu === 'diem') {
       const o = chonMot(nhan, id, kieu === 'diem' ? tc.chon || [1, 2, 3, 4, 5] : tc.chon, v);
@@ -99,6 +99,7 @@ export function bieuMau(trang, giaTri, goiY, luu, them = []) {
     o.value = laTien ? nghin(v) : v;
     if (laTien) o.addEventListener('input', () => { o.value = nghin(o.value); });
     lay[cot] = () => { const c = o.value.trim(); return laSo ? (c === '' ? '' : Number(c)) : laTien ? Number(c.replace(/\D/g, '')) || 0 : c; };
+    if (canKhi) xetCan.push(() => { o.required = !!lay[canKhi](); });
     const oGoiY = kieu === 'goiy' ? h('div', { class: 'goi-y' }) : '';
     let cu = '';
     if (oGoiY) veGoiY.push(() => {
@@ -109,7 +110,7 @@ export function bieuMau(trang, giaTri, goiY, luu, them = []) {
     return h('div', { class: 'o-nhap' + (NUA_HANG.includes(kieu) ? ' nua' : '') }, h('label', { for: id }, nhan, tc.required ? h('span', { class: 'can', 'aria-hidden': 'true' }, ' *') : ''), o, oGoiY);
   });
   const gui = (e) => { e.preventDefault(); luu(Object.fromEntries(Object.entries(lay).map(([c, f]) => [c, f()]))); };
-  const capNhat = () => veGoiY.forEach((f) => f());
+  const capNhat = () => [...veGoiY, ...xetCan].forEach((f) => f());
   capNhat();
   return h('form', { onsubmit: gui, oninput: capNhat }, h('div', { class: 'luoi-nhap' }, hang), h('div', { class: 'hang-nut cuoi' }, h('button', { class: 'nut-chinh' }, 'Lưu'), them));
 }

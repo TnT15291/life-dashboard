@@ -1,7 +1,7 @@
 // Ghi nhanh: một câu nói thường thành việc, thu chi, buổi tập, ý tưởng. AI chỉ đề xuất, bạn xem rồi mới lưu.
 // Chỉ gửi đi: câu bạn gõ, ngày hôm nay, tên các nhóm. Không gửi việc hay số tiền đã ghi.
 import { hoiAI } from './api.js';
-import { congNgay, CHI_TIET_SAN } from './xuly.js';
+import { congNgay, CHI_TIET_SAN, TEN_LAP } from './xuly.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, hanDoc, ngayNgan, tien, soVN, moHop, bieuMau, thongBao, BIEU_MAU } from './ui.js';
 
@@ -54,7 +54,7 @@ export function raDong(tra, nhom, nay) {
 
 const thieuTien = (m) => m.trang === 'TaiChinh' && !m.dong.SoTien;
 function tomTat({ trang, dong: d }, nay) {
-  if (trang === 'CongViec') return [d.Ten, ['Việc', hanDoc(d.HanChot, nay) || 'Chưa có hạn', d.Gio, d.Nhom]];
+  if (trang === 'CongViec') return [d.Ten, ['Việc', hanDoc(d.HanChot, nay) || 'Chưa có hạn', d.Gio, TEN_LAP[d.LapLai], d.Nhom]];
   if (trang === 'TaiChinh') return [d.ChiTiet || d.Nhom, [d.Loai, d.SoTien ? tien(d.SoTien) : h('span', { class: 'cam' }, 'Thiếu số tiền'), d.Nhom, 'Tháng ' + Number(d.Thang.slice(5))]];
   if (trang === 'SucKhoe') return [d.Loai, ['Buổi tập', d.Phut && soVN(d.Phut) + ' phút', d.Km && soVN(d.Km) + ' km', d.Ngay === nay ? 'Hôm nay' : ngayNgan(d.Ngay)]];
   return [d.Ten, ['Ý tưởng']];

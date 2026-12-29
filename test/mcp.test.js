@@ -166,6 +166,23 @@ test('giá trị sai khuôn bị từ chối, không ghi gì', async () => {
   for (const [ten, a] of [sua({ HanChot: '', Gio: '', TrangThai: 'Đang làm' }), them('ThanhQua', { Tuan: '2026-12-21', GioTapTrungSau: 2.5 }), them('SucKhoe', { Ngay: '2026-12-27', Loai: 'Chạy', Km: 5.2 })]) assert.equal((await cc(k, ten, a)).isError, false, JSON.stringify(a));
 });
 
+test('việc lặp lại: xong thì thêm lần sau đúng một lần, dungLap thì thôi', async () => {
+  const k = mau(), them = await cc(k, 'them_dong', { trang: 'CongViec', dong: { Ten: 'Đóng tiền', HanChot: homNay, LapLai: 'Tuần' } }), id = them.structuredContent.daThem._id;
+  const viec = (i, x) => cc(k, 'cap_nhat_cong_viec', { id: i, ten: 'Đóng tiền', ...x });
+  const x1 = (await viec(id, { hanhDong: 'xong' })).structuredContent;
+  assert.equal(x1.lanSau._id, id + '_2');
+  assert.equal((new Date(k.kho.CongViec.get(id + '_2').HanChot) - new Date(homNay)) / 864e5, 7);
+  const so = k.kho.CongViec.size;
+  await viec(id, { hanhDong: 'xong' }); await viec(id, { hanhDong: 'molai' }); await viec(id, { hanhDong: 'xong' });
+  assert.equal(k.kho.CongViec.size, so);
+  await viec(id + '_2', { hanhDong: 'huy', dungLap: true });
+  assert.equal(k.kho.CongViec.size, so);
+  await viec(id + '_2', { hanhDong: 'molai' }); await viec(id + '_2', { hanhDong: 'huy' });
+  assert.ok(k.kho.CongViec.has(id + '_3'));
+  for (const [ten, a] of [['them_dong', { trang: 'CongViec', dong: { Ten: 'x', LapLai: 'Tháng' } }], ['them_dong', { trang: 'CongViec', dong: { Ten: 'x', HanChot: homNay, LapLai: 'Ngày' } }],
+    ['sua_dong', { trang: 'CongViec', id: id + '_3', ten: 'Đóng tiền', thayDoi: { HanChot: '' } }], ['sua_dong', { trang: 'CongViec', id: id + '_3', ten: 'Đóng tiền', thayDoi: { NgayGoc: homNay } }]]) assert.equal((await cc(k, ten, a)).isError, true, JSON.stringify(a));
+});
+
 test('xem_du_lieu: quá giới hạn thì giữ dòng mới nhất', async () => {
   const k = khoGia({ GioTietKiem: Array.from({ length: 105 }, (_, i) => ({ _id: 'g' + i, Viec: 'g' + i })) });
   const kq = (await cc(k, 'xem_du_lieu', { trang: 'GioTietKiem' })).structuredContent;

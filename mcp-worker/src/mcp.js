@@ -1,6 +1,6 @@
 // Máy chủ MCP cho Claude đọc ghi dashboard. Không đụng mạng: nhận một "kho" (Firestore thật hoặc giả trong bộ nhớ),
 // nên kiểm tra được bằng npm test. Cách mỗi lệnh đổi một dòng lấy từ lenh.js của app (wrangler gói kèm lúc deploy).
-import { COT, CACH_AP_DUNG, dongNhatKy, dongDayDu, khopDong } from '../../public/js/lenh.js';
+import { COT, CACH_AP_DUNG, dongNhatKy, dongDayDu, khopDong, lanSau } from '../../public/js/lenh.js';
 
 export const PHIEN_BAN_HO_TRO = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const TRANG_DOC = Object.keys(COT);
@@ -36,22 +36,22 @@ const CONG_CU = [
   },
   {
     name: 'them_dong',
-    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3...',
+    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3... Việc lặp lại ở CongViec: đặt LapLai là "Tuần", "Tháng" hoặc "Năm" kèm HanChot; để trống là một lần.',
     inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_THEM }, dong: { type: 'object' }, banThu: { type: 'integer', minimum: 1, description: 'Bản thứ mấy của cùng một nội dung trong ngày, mặc định 1.' } }, required: ['trang', 'dong'], additionalProperties: false }
   },
   {
     name: 'sua_dong',
-    description: 'Sửa vài cột của một dòng. id lấy từ _id; ten là cột đầu hiện tại của dòng, để chắc là đúng dòng. Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec; chốt ý tưởng thì dùng chot_y_tuong.',
+    description: 'Sửa vài cột của một dòng. id lấy từ _id; ten là cột đầu hiện tại của dòng, để chắc là đúng dòng. Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec; chốt ý tưởng thì dùng chot_y_tuong. Với việc có LapLai, sửa HanChot là dời cả chuỗi; chỉ dời lần này thì dùng hoan ở cap_nhat_cong_viec.',
     inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_SUA }, id: { type: 'string' }, ten: { type: 'string' }, thayDoi: { type: 'object' } }, required: ['trang', 'id', 'ten', 'thayDoi'], additionalProperties: false }
   },
   {
     name: 'cap_nhat_cong_viec',
-    description: 'Xong, hoãn, hủy hoặc mở lại một việc ở trang CongViec, kèm một dòng NhatKy như nút trong app. Hoãn cần hanMoi (yyyy-MM-dd), gio (HH:mm) nếu có.',
+    description: 'Xong, hoãn, hủy hoặc mở lại một việc ở trang CongViec, kèm một dòng NhatKy như nút trong app. Hoãn cần hanMoi (yyyy-MM-dd), gio (HH:mm) nếu có. Việc có LapLai: xong hoặc hủy thì tự thêm lần kế tiếp (trả về ở lanSau); hủy hẳn cả chuỗi thì đặt dungLap true.',
     inputSchema: { type: 'object', properties: {
       id: { type: 'string' }, ten: { type: 'string' },
       hanhDong: { type: 'string', enum: ['xong', 'hoan', 'huy', 'molai'] },
       hanMoi: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, gio: { type: 'string', pattern: '^\\d{2}:\\d{2}$' },
-      ghiChu: { type: 'string' }
+      ghiChu: { type: 'string' }, dungLap: { type: 'boolean', description: 'Chỉ dùng khi hủy việc lặp lại: true là không thêm lần sau.' }
     }, required: ['id', 'ten', 'hanhDong'], additionalProperties: false }
   },
   {
@@ -93,12 +93,14 @@ const KHUON = {
   HanChot: NGAY, NgayXong: NGAY, NgayCham: NGAY, NgayChot: NGAY, Ngay: NGAY,
   Tuan: [(v) => laNgay(v) && new Date(v + 'T00:00:00Z').getUTCDay() === 1, 'ngày thứ Hai đầu tuần, dạng yyyy-MM-dd'],
   Thang: [(v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v), 'tháng dạng yyyy-MM'],
+  LapLai: [(v) => ['Tuần', 'Tháng', 'Năm'].includes(v), '"Tuần", "Tháng", "Năm" hoặc để trống'],
   Gio: [laGio, 'giờ dạng HH:mm'], Xong: [(v) => typeof v === 'boolean', 'true hoặc false'],
   AnhHuong: DIEM, KhanCap: DIEM, PhuHop: DIEM, CongSuc: DIEM, MucCamXuc: DIEM,
   SoTien: NGUYEN, SoLanHoan: NGUYEN, Phut: NGUYEN, PhutTruocKhiCoAI: NGUYEN, PhutCoAI: NGUYEN, VanDeDaGiaiQuyet: NGUYEN, YTuongGatBo: NGUYEN,
   Km: SO, SoLanMoiTuan: SO, GioTapTrungSau: SO
 };
 const trong = (v) => v === null || v === undefined || String(v).trim() === '';
+const canHan = (d) => { if (!trong(d.LapLai) && trong(d.HanChot)) throw new LoiDung('Việc lặp lại cần có HanChot. Chưa ghi gì.'); };
 const DUNG_LENH = 'Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec, để có ngày xong và dòng nhật ký';
 
 function kiemCot(trang, obj) {
@@ -108,6 +110,7 @@ function kiemCot(trang, obj) {
   Object.entries(obj).forEach(([k, v]) => {
     if (v !== null && typeof v === 'object') throw new LoiDung(`Cột ${k} phải là chữ, số hoặc đúng/sai`);
     if (k === 'UserId' && v) throw new LoiDung('Không đặt UserId');
+    if (k === 'NgayGoc') throw new LoiDung('Cột NgayGoc do app tự tính, không đặt');
     if (trong(v)) { if (k === COT[trang][0]) throw new LoiDung(`Cột ${k} không được để trống`); return; }
     const kh = trang === 'TaiChinh' && k === 'Loai' ? [(x) => x === 'Thu' || x === 'Chi', '"Thu" hoặc "Chi"'] : KHUON[k];
     if (kh && !kh[0](v)) throw new LoiDung(`Cột ${k} phải là ${kh[1]}, đang nhận ${JSON.stringify(v)}. Chưa ghi gì.`);
@@ -144,6 +147,7 @@ async function ghiLenh(kho, l) {
     }
     if (daO[l.loai]?.(cu, l)) return { _id: l.idDong, daCoSan: true, ...cu };
     if (l.loai === 'sua' && l.trang === 'CongViec' && 'TrangThai' in l.dong && laXong(cu.TrangThai)) throw new LoiDung(DUNG_LENH);
+    if (l.loai === 'sua' && l.trang === 'CongViec') canHan({ ...cu, ...l.dong });
     if (l.loai === 'hoan') l.soLanHoan = (Number(cu.SoLanHoan) || 0) + 1; // đếm trong giao dịch, để không mất lần hoãn vừa ghi từ app
     const doi = CACH_AP_DUNG[l.loai](cu, l);
     if (l.loai === 'hoan' && l.gio !== undefined) doi.Gio = l.gio;
@@ -157,7 +161,7 @@ async function ghiLenh(kho, l) {
 function tomTat(duLieu, ngay) {
   const viec = (duLieu.CongViec || []).filter((d) => !laXong(d.TrangThai));
   const tuan = congNgay(ngay, 7);
-  const gon = (d) => ({ _id: d._id, Ten: d.Ten, HanChot: d.HanChot, Gio: d.Gio || '', Nhom: d.Nhom || '', TrangThai: d.TrangThai || '' });
+  const gon = (d) => ({ _id: d._id, Ten: d.Ten, HanChot: d.HanChot, Gio: d.Gio || '', Nhom: d.Nhom || '', TrangThai: d.TrangThai || '', ...(d.LapLai && { LapLai: d.LapLai }) });
   const theoHan = (a, b) => String(a.HanChot).localeCompare(String(b.HanChot)) || String(a.Gio || '').localeCompare(String(b.Gio || ''));
   const thang = ngay.slice(0, 7);
   const tc = (duLieu.TaiChinh || []).filter((d) => String(d.Thang) === thang);
@@ -193,6 +197,7 @@ async function goiCongCu(kho, ten, a = {}, taoId) {
       kiemCot(a.trang, a.dong);
       const dau = COT[a.trang][0];
       if (String(a.dong[dau] ?? '').trim() === '') throw new LoiDung(`Thiếu cột ${dau}`);
+      if (a.trang === 'CongViec') canHan(a.dong);
       const dong = dongDayDu(a.trang, { ...a.dong, UserId: '' });
       const l = lenh({ loai: 'them', trang: a.trang, dong, idDong: await maTheoNoiDung(a.trang, ngay, Number(a.banThu) || 1, COT[a.trang].map((c) => dong[c])) });
       return { daThem: await ghiLenh(kho, l) };
@@ -213,7 +218,11 @@ async function goiCongCu(kho, ten, a = {}, taoId) {
         l.hanMoi = a.hanMoi;
         if (a.gio !== undefined) l.gio = a.gio ?? '';
       }
-      return { daCapNhat: await ghiLenh(kho, l) };
+      const kq = { daCapNhat: await ghiLenh(kho, l) };
+      // Lần sau là một lệnh riêng, mã dòng cố định: đứt giữa chừng thì gọi lại là thêm nốt, không thêm hai lần.
+      const sau = a.hanhDong === 'xong' || (a.hanhDong === 'huy' && a.dungLap !== true) ? lanSau(kq.daCapNhat, a.id, ngay) : null;
+      if (sau) kq.lanSau = await ghiLenh(kho, lenh({ loai: 'them', trang: 'CongViec', idDong: sau.id, dong: sau.dong }));
+      return kq;
     }
     case 'chot_y_tuong':
       return { daChot: await ghiLenh(kho, lenh({ loai: 'chotYTuong', trang: 'YTuong', idDong: a.id, ten: a.ten, trangThai: String(a.trangThai || '') })) };

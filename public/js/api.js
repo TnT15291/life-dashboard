@@ -240,12 +240,13 @@ export async function docHaiNam(nam) {
 /** f({ conCho, dangGui, loi }) báo tình trạng hàng chờ ghi. */
 export function ngheTrangThaiGhi(f) { ngheGhi.push(f); f({ conCho: hangCho.length, dangGui, loi: null }); }
 
-/** Ghi một lệnh lên một dòng, ví dụ { loai: 'xong', trang: 'CongViec', idDong, ten }.
+export const coDong = (trang, id) => !!duLieu?.trang[trang]?.some((d) => d._id === id);
+/** Ghi một lệnh lên một dòng, ví dụ { loai: 'xong', trang: 'CongViec', idDong, ten }. Lệnh them không có idDong thì tự đặt mã.
  *  ten là cột đầu của dòng, để so khớp trước khi ghi. Màn hình đổi ngay. Trả về mã dòng. */
 export function ghi(lenh) {
   const luc = new Date();
   const l = { ...lenh, id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), lanThu: 0, ngay: raNgay(luc), thoiGian: raNgayGio(luc) };
-  if (l.loai === 'them') l.idDong = l.id;
+  if (l.loai === 'them') l.idDong ||= l.id;
   if (!duLieu) duLieu = { trang: {}, docLuc: luc.toISOString() };
   if (l.loai === 'hoan') l.soLanHoan = (Number(duLieu.trang.CongViec.find((d) => d._id === l.idDong)?.SoLanHoan) || 0) + 1;
   if (chu) luuLS(KHOA_CHU, chu);
