@@ -62,6 +62,16 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 3. Mở dự án Apps Script, chạy `batXuat`, cho phép quyền Drive. Hàm này xuất ngay một lần rồi tự xuất mỗi tối khoảng 21:05. Tắt bằng `tatXuat`.
 4. Trong dự án Apps Script của dashboard **cũ**: xóa lịch xuất bộ nhớ, vì hai nơi ghi cùng một file.
 
+## Nhắc việc qua Google Calendar
+
+`apps-script-lich/` là một dự án Apps Script riêng: mỗi 10 phút chép việc đang mở, có hạn từ hôm nay, sang lịch "Việc (Dashboard)" để Calendar báo trên điện thoại. Việc có giờ báo trước 30 phút và đúng giờ; không ghi giờ thì báo 7:30 sáng ngày đến hạn (đổi ở đầu `NhacViec.gs`). Xong, hủy, xóa thì tự gỡ; hoãn thì tự dời. Chỉ một chiều từ app sang lịch. Script chỉ đụng được vào lịch do nó tạo.
+
+1. Trong `apps-script-lich/`: `npx @google/clasp create-script --title "Dashboard - nhắc việc" --type standalone`, rồi `git checkout appsscript.json` (lệnh tạo có thể ghi đè file này), rồi `npx @google/clasp push -f`.
+2. Mở dự án, chạy `batNhacViec`, cho phép quyền.
+3. Trên điện thoại: ứng dụng Google Calendar > Cài đặt, kiểm tra lịch "Việc (Dashboard)" đang bật và ứng dụng được phép gửi thông báo.
+
+Tắt bằng `tatNhacViec`.
+
 ## Cho Claude đọc và ghi (máy chủ MCP trên Cloudflare Workers, làm một lần)
 
 `mcp-worker/` là một Cloudflare Worker (gói miễn phí, 100.000 lượt gọi mỗi ngày) làm máy chủ MCP. Claude thêm nó làm connector tùy chỉnh, rồi đọc ghi thẳng Firestore của chủ app: xem tổng quan, đọc từng trang, thêm dòng, sửa dòng, xong, hoãn, hủy, mở lại việc, chốt ý tưởng, xóa và khôi phục. Xóa là chuyển dòng vào collection `ThungRac` (app không thấy), khôi phục được. Sửa và xóa luôn kèm mã dòng và tên hiện tại, lệch thì không ghi. Firebase vẫn ở gói Spark.
@@ -88,5 +98,6 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 - `public/js/baocao.js`: báo cáo năm (Bản thân > Báo cáo), so với năm trước, chỉ tải khi mở.
 - `public/js/nguoidung.js`: bảng quản lý người dùng của chủ app, chỉ tải khi mở.
 - `apps-script/`: chuyển dữ liệu, sao lưu ra Sheet, xuất ra Drive cho Claude.
+- `apps-script-lich/`: nhắc việc qua Google Calendar.
 - `mcp-worker/`: máy chủ MCP cho Claude trên Cloudflare Workers (`src/mcp.js` công cụ, `src/firestore.js` Firestore REST, `src/index.js` khóa và HTTP).
 - `tools/nap-mau.mjs`: dữ liệu giả.

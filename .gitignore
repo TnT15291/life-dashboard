@@ -12,4 +12,5 @@ life-dashboard-*.json
 firestore.rules
 apps-script/CauHinh.gs
 apps-script/.clasp.json
+apps-script-lich/.clasp.json
 *.rieng.*
