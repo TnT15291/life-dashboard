@@ -121,7 +121,7 @@ function dongViec(dl, v, nay, coHan) {
   return h('li', { class: 'viec ' + v.muc },
     oXong(v, () => xong(v)),
     than(v, () => moSuaViec(dl, v), h('span', { class: 'ten' }, v.Ten),
-      nhan(v.Gio && h('b', {}, v.Gio), coHan && h('span', { class: v.muc === 'tre' ? 'cam' : '' }, hanDoc(v.HanChot, nay)), x.TEN_LAP[v.LapLai], v.Nhom, tinhTrang, soLan > 0 && 'Hoãn ' + soLan + ' lần')),
+      nhan(v.Gio && h('b', {}, v.Gio), coHan && h('span', { class: v.muc === 'tre' ? 'cam' : '' }, hanDoc(v.HanChot, nay) + (v.conLai > 1 ? ', còn ' + v.conLai + ' ngày' : '')), x.TEN_LAP[v.LapLai], v.Nhom, tinhTrang, soLan > 0 && 'Hoãn ' + soLan + ' lần')),
     nutNho('Hoãn', 'clock', v, () => hoan(v)), nutNho('Hủy', 'prohibit', v, () => huy(v)));
 }
 // VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
@@ -138,6 +138,7 @@ function manHomNay(dl, cd) {
   const o = (href, lop, con, lam) => h('a', { href, class: 'o ' + lop, onclick: lam }, con);
 
   const viec = v ? [v, ...hn.con] : [], homNayCo = v?.conLai === 0;
+  const xa = x.xuLyHanXa(kq.mo, 7).filter((d) => d !== v); // dải Sắp tới dừng ở 7 ngày, việc hạn xa hơn nằm ở đây
   // Thẻ đầu là việc nên làm ngay, các thẻ sau vuốt sang để xem.
   const theViec = (d, i) => h('section', { class: 'o the-viec' + (i ? '' : ' chinh'), 'aria-label': i ? d.Ten : 'Việc tiếp theo' },
     h('button', { type: 'button', class: 'viec-chinh', onclick: () => moSuaViec(dl, d) }, h('span', { class: 'to' }, d.Ten),
@@ -153,6 +154,8 @@ function manHomNay(dl, cd) {
     viec.length ? daiVuot('nay', homNayCo ? 'Hôm nay' : 'Việc tiếp theo', hn.tong ? h('span', { class: 'mo' }, 'Đã xong ' + hn.xong + '/' + hn.tong) : '', viec.map(theViec))
       : h('section', { class: 'o chinh' }, h('p', { class: 'to' }, hn.xong ? 'Xong hết việc hôm nay rồi.' : 'Chưa có việc nào đang mở.')),
     sap.length ? daiVuot('sap', hn.tre ? 'Trễ hạn và sắp tới' : 'Sắp tới', '', sap.map(theNgay)) : '',
+    xa.length ? h('section', {}, h('div', { class: 'dau-nhom' }, h('h2', {}, 'Chưa đến hạn'), xa.length > 5 && h('a', { href: '#viec', class: 'nut-chu', onclick: () => { locNgay = null; } }, 'Xem cả ' + xa.length + ' việc')),
+      ds(xa.slice(0, 5).map((d) => dongViec(dl, d, nay, true)))) : '',
     nhom('Tiền tháng này', o('#tien', 'the-tien', [h('span', {}, tc.conLai < 0 ? 'Chi vượt thu' : 'Còn lại'), h('b', { class: 'so-vua' + (tc.conLai < 0 ? ' cam' : '') }, tien(Math.abs(tc.conLai))),
       h('span', { class: 'thu-chi' }, [['Tổng thu', tc.tongThu], ['Tổng chi', tc.tongChi]].map(([ten, so]) => h('span', {}, h('span', { class: 'mo' }, ten), h('b', {}, tien(so)))))], () => { thangXem = null; })),
     h('div', { class: 'bento' },

@@ -24,6 +24,13 @@ test('việc xếp theo hạn, giờ; tình trạng dự án vẫn là việc m�
   assert.deepEqual(kq.dungHan, { dung: 1, tong: 2 });
   assert.equal(x.xuLyDaiNgay(kq.mo, '2026-12-20', 10).reduce((t, c) => t + c.ds.length, 0), 4);
 });
+test('việc hạn xa hiện tiếp sau dải 7 ngày, không sót không trùng', () => {
+  const nay = '2026-12-28', { mo } = x.xuLyCongViec([['tre', -1], ['nay', 0], ['bay', 7], ['muoi', 10], ['tam', 8]].map(([Ten, k]) => ({ Ten, HanChot: x.congNgay(nay, k) }))
+    .concat({ Ten: 'khongHan', HanChot: '' }, { Ten: 'xong', HanChot: '2027-01-20', TrangThai: 'Xong' }), nay, cd);
+  const dai = x.xuLyDaiNgay(mo, nay, 8).flatMap((c) => c.ds.map((v) => v.Ten)), xa = x.xuLyHanXa(mo, 7).map((v) => v.Ten);
+  assert.deepEqual(xa, ['tam', 'muoi']);
+  assert.deepEqual([...dai, ...xa], ['tre', 'nay', 'bay', 'tam', 'muoi']);
+});
 test('màn hình hôm nay chọn đúng việc tiếp theo', () => {
   const lam = (rows) => x.xuLyHomNay(x.xuLyCongViec(rows, '2026-12-20', cd), '2026-12-20');
   const tre = { Ten: 'trễ', HanChot: '2026-12-18' }, sang = { Ten: 'sáng', HanChot: '2026-12-20', Gio: '09:00' }, chieu = { Ten: 'chiều', HanChot: '2026-12-20', Gio: '14:00' };

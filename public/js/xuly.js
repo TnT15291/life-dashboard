@@ -74,6 +74,9 @@ export function xuLyDaiNgay(mo, homNay, soNgay) {
   return cot;
 }
 
+/** Việc có hạn xa hơn soNgay ngày, hạn gần đứng trước (mo đã xếp sẵn). Không gồm việc chưa có hạn. */
+export const xuLyHanXa = (mo, soNgay) => mo.filter((v) => v.conLai !== null && v.conLai > soNgay);
+
 /** Điểm giống cột Diem trong Sheet: Ảnh hưởng x Khẩn cấp x Phù hợp / Công sức. Thiếu số nào thì chưa có điểm. */
 export function tinhDiem(r) {
   const [a, k, p, c] = [so(r.AnhHuong), so(r.KhanCap), so(r.PhuHop), so(r.CongSuc)];
