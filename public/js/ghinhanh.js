@@ -1,13 +1,14 @@
 // Ghi nhanh: một câu nói thường thành việc, thu chi, buổi tập, ý tưởng. AI chỉ đề xuất, bạn xem rồi mới lưu.
 // Chỉ gửi đi: câu bạn gõ, ngày hôm nay, tên các nhóm. Không gửi việc hay số tiền đã ghi.
 import { hoiAI } from './api.js';
-import { congNgay, hanLanSau, CHI_TIET_SAN, NHOM_VIEC, TEN_LAP } from './xuly.js';
+import { chuanViec } from './lenh.js';
+import { congNgay, cachNgay, ngayBatDau, hanLanSau, CHI_TIET_SAN, NHOM_VIEC, TEN_LAP } from './xuly.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, hanDoc, ngayNgan, tien, soVN, moHop, bieuMau, thongBao, BIEU_MAU } from './ui.js';
 
 const CHU = { type: 'string' }, SO = { type: 'number' };
 const LAP = { tuan: 'Tuần', thang: 'Tháng', nam: 'Năm' }; // chữ AI trả về và giá trị ở cột LapLai
-const O = { loai: { type: 'string', enum: ['viec', 'chi', 'thu', 'tap', 'ytuong'] }, ten: CHU, ngay: CHU, gio: CHU, lapLai: { type: 'string', enum: ['khong', ...Object.keys(LAP)] }, nhom: CHU, chiTiet: CHU, soTien: SO, km: SO, phut: SO, ghiChu: CHU };
+const O = { loai: { type: 'string', enum: ['viec', 'chi', 'thu', 'tap', 'ytuong'] }, ten: CHU, ngay: CHU, gio: CHU, han: CHU, lapLai: { type: 'string', enum: ['khong', ...Object.keys(LAP)] }, nhom: CHU, chiTiet: CHU, soTien: SO, km: SO, phut: SO, ghiChu: CHU };
 const KHUON = { type: 'object', additionalProperties: false, required: ['muc'], properties: { muc: { type: 'array', items: { type: 'object', additionalProperties: false, required: Object.keys(O), properties: O } } } };
 
 export function loiDan(nhom, nay) {
@@ -15,17 +16,17 @@ export function loiDan(nhom, nay) {
   for (let i = -7; i <= 14; i++) { const n = congNgay(nay, i); lich.push(tenThu(n) + ' ' + n + (i === 0 ? ' (hôm nay)' : i === 1 ? ' (mai)' : i === -1 ? ' (hôm qua)' : '')); }
   const ke = (ds) => ds.slice(0, 20).join('; ') || 'chưa có';
   return `Bạn tách một câu ghi nhanh tiếng Việt thành các mục để lưu vào sổ cá nhân. Chỉ trả về JSON dạng {"muc": [...]}, không viết gì thêm.
-Mỗi mục có đủ các khóa: loai, ten, ngay, gio, lapLai, nhom, chiTiet, soTien, km, phut, ghiChu. Không có thông tin thì để "" với chữ và 0 với số.
+Mỗi mục có đủ các khóa: loai, ten, ngay, gio, han, lapLai, nhom, chiTiet, soTien, km, phut, ghiChu. Không có thông tin thì để "" với chữ và 0 với số.
 
 loai là một trong:
-- "viec": việc cần làm, cuộc hẹn, cuộc họp. ten là tên việc, bỏ phần ngày giờ. ngay là hạn.
+- "viec": việc cần làm, cuộc hẹn, cuộc họp. ten là tên việc, bỏ phần ngày giờ. ngay là ngày làm hoặc ngày bắt đầu, gio là giờ nhắc. han là hạn chót, chỉ khi câu nói cả ngày bắt đầu lẫn hạn ("mai bắt đầu làm hồ sơ, hạn thứ sáu"); câu chỉ có một ngày thì ghi ngày đó vào ngay, han là "".
 - "chi": tiền đã tiêu. "thu": tiền nhận được. soTien là số đồng. nhom chọn từ danh sách, chiTiet là khoản cụ thể.
 - "tap": buổi tập thể thao. ten là môn tập. phut và km là số.
 - "ytuong": ý tưởng để cân nhắc sau, khi người dùng nói là ý tưởng.
 
 Quy tắc:
 - Một câu có thể có nhiều mục. Không tự thêm mục, ngày, giờ hay số tiền mà câu không nói. Việc không nói ngày thì ngay là "".
-- ngay dạng yyyy-MM-dd, tra theo lịch bên dưới. gio dạng HH:mm, 24 giờ ("3h chiều" là 15:00, "9h rưỡi" là 09:30).
+- ngay và han dạng yyyy-MM-dd, tra theo lịch bên dưới. gio dạng HH:mm, 24 giờ ("3h chiều" là 15:00, "9h rưỡi" là 09:30).
 - lapLai chỉ dùng cho việc, khi câu nói rõ là lặp lại: "tuan" (hằng tuần, mỗi tuần, thứ hai hằng tuần), "thang" (hằng tháng, mỗi tháng, ngày 5 hằng tháng), "nam" (hằng năm, mỗi năm). Còn lại là "khong". Kiểu lặp khác như hằng ngày hay hai tuần một lần thì để "khong" và ghi kiểu lặp vào ghiChu. Bỏ phần lặp lại khỏi ten.
 - Việc lặp lại: ngay là lần gần nhất kể từ hôm nay. Ngày ngoài lịch bên dưới thì tự tính. Câu không nói ngày hay thứ nào thì ngay là "".
 - Tiền: k hoặc nghìn là 1.000; trăm là 100.000; tr, triệu, củ là 1.000.000; "1tr2" là 1200000; "45" đi với món ăn uống nhỏ là 45000.
@@ -51,8 +52,9 @@ export function raDong(tra, nhom, nay) {
     if (m?.loai === 'viec' && ten) {
       const LapLai = Object.hasOwn(LAP, m.lapLai) ? LAP[m.lapLai] : '';
       // AI hay trả ngày đã qua ("ngày 5 hằng tháng" lúc cuối tháng): dời tới kỳ đầu tiên từ hôm nay.
-      const sau = LapLai && n && n < nay ? hanLanSau({ LapLai, HanChot: n }, nay) : { han: n, goc: '' };
-      return { trang: 'CongViec', dong: { Ten: ten, HanChot: sau.han, Gio: n || LapLai ? gio(m.gio) : '', LapLai, NgayGoc: sau.goc, Nhom: NHOM_VIEC.find((v) => v.toLowerCase() === chu(m.nhom).toLowerCase()) || '', TrangThai: 'Chưa làm', GhiChu } };
+      const chot = ngay(m.han), han = chot > n ? chot : n, truoc = n && han ? cachNgay(n, han) : 0; // hạn trước ngày bắt đầu là AI hiểu sai: bỏ
+      const sau = LapLai && han && han < nay ? hanLanSau({ LapLai, HanChot: han }, nay) : { han, goc: '' };
+      return { trang: 'CongViec', dong: { ...chuanViec({ Ten: ten, HanChot: sau.han, NgayBatDau: truoc ? congNgay(sau.han, -truoc) : '' }), Gio: han || LapLai ? gio(m.gio) : '', LapLai, NgayGoc: sau.goc, Nhom: NHOM_VIEC.find((v) => v.toLowerCase() === chu(m.nhom).toLowerCase()) || '', TrangThai: 'Chưa làm', GhiChu } };
     }
     if (m?.loai === 'chi' || m?.loai === 'thu') return { trang: 'TaiChinh', dong: { Loai: m.loai === 'chi' ? 'Chi' : 'Thu', SoTien: Math.round(so(m.soTien) || 0), Nhom: trung(m.nhom, nhom[m.loai]) || 'Khác', ChiTiet: chu(m.chiTiet) || ten, Thang: (n || nay).slice(0, 7), GhiChu } };
     if (m?.loai === 'tap' && ten) return { trang: 'SucKhoe', dong: { Loai: trung(ten, nhom.tap), Phut: so(m.phut), Km: so(m.km), Ngay: n || nay, GhiChu } };
@@ -64,7 +66,7 @@ export function raDong(tra, nhom, nay) {
 /** Còn thiếu ô bắt buộc: khoản tiền chưa có số, việc lặp lại chưa có hạn. Bấm Lưu thì mở ra để điền. */
 export const conThieu = ({ trang, dong: d }) => trang === 'TaiChinh' ? !d.SoTien : trang === 'CongViec' && !!d.LapLai && !d.HanChot;
 function tomTat({ trang, dong: d }, nay) {
-  if (trang === 'CongViec') return [d.Ten, ['Việc', hanDoc(d.HanChot, nay) || (d.LapLai ? h('span', { class: 'cam' }, 'Thiếu hạn') : 'Chưa có hạn'), d.Gio, TEN_LAP[d.LapLai], d.Nhom]];
+  if (trang === 'CongViec') return [d.Ten, ['Việc', hanDoc(ngayBatDau(d), nay) || (d.LapLai ? h('span', { class: 'cam' }, 'Thiếu ngày') : 'Chưa có hạn'), d.Gio, d.NgayBatDau && 'Hạn ' + hanDoc(d.HanChot, nay).toLowerCase(), TEN_LAP[d.LapLai], d.Nhom]];
   if (trang === 'TaiChinh') return [d.ChiTiet || d.Nhom, [d.Loai, d.SoTien ? tien(d.SoTien) : h('span', { class: 'cam' }, 'Thiếu số tiền'), d.Nhom, 'Tháng ' + Number(d.Thang.slice(5))]];
   if (trang === 'SucKhoe') return [d.Loai, ['Buổi tập', d.Phut && soVN(d.Phut) + ' phút', d.Km && soVN(d.Km) + ' km', d.Ngay === nay ? 'Hôm nay' : ngayNgan(d.Ngay)]];
   return [d.Ten, ['Ý tưởng']];

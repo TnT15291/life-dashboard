@@ -52,7 +52,7 @@ test('chỉ nhắc việc đang mở có hạn từ hôm nay; không ghi giờ t
   const m = dung([v('a', 'Họp', '2026-12-31', '14:00'), v('b_2', 'Đóng bảo hiểm', '2027-01-25'), v('c', 'Trễ', '2026-12-30'), v('d', 'Đã xong', '2027-01-02', '', { TrangThai: 'Xong' }),
     v('e', 'Đã hủy', '2027-01-02', '', { TrangThai: 'Hủy' }), v('f', 'Chưa có hạn', ''), v('g', 'Dự án', '2027-02-01', '08:00', { TrangThai: 'Đang làm' })]);
   m.chay('batNhacViec');
-  assert.deepEqual(m.xem(), ['Dự án 2027-02-01T08:00 30,0', 'Họp 2026-12-31T14:00 30,0', 'Đóng bảo hiểm 2027-01-25T07:30 0']);
+  assert.deepEqual(m.xem(), ['Dự án 2027-02-01T08:00 0', 'Họp 2026-12-31T14:00 0', 'Đóng bảo hiểm 2027-01-25T07:30 0']);
 });
 test('chạy lại khi không có gì đổi thì không ghi; bật lại không tạo thêm lịch hay hẹn giờ', () => {
   const m = dung([v('a', 'Họp', '2027-01-05', '23:50')]);
@@ -65,9 +65,9 @@ test('hoãn, đổi tên, xong, mở lại: luôn một sự kiện cho một vi
   const m = dung([v('a', 'Họp', '2027-01-05', '09:00')]), sua = (x) => { m.viec = [{ ...m.viec[0], ...x }]; };
   m.chay('batNhacViec');
   sua({ HanChot: '2027-01-08' }); assert.deepEqual(m.chay('dongBoLich'), { insert: 0, update: 1, remove: 0 });
-  sua({ Ten: 'Họp giao ban' }); m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp giao ban 2027-01-08T09:00 30,0']);
+  sua({ Ten: 'Họp giao ban' }); m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp giao ban 2027-01-08T09:00 0']);
   sua({ TrangThai: 'Xong' }); m.chay('dongBoLich'); assert.deepEqual(m.xem(), []);
-  sua({ TrangThai: 'Chưa làm' }); m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp giao ban 2027-01-08T09:00 30,0']);
+  sua({ TrangThai: 'Chưa làm' }); m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp giao ban 2027-01-08T09:00 0']);
   assert.equal(Object.keys(m.lich[m.kho.LICH]).length, 1);
 });
 test('sửa giờ trong Calendar thì đưa về như app; ngày đã qua để yên; việc trễ được hoãn thì nhắc lại', () => {
@@ -75,11 +75,19 @@ test('sửa giờ trong Calendar thì đưa về như app; ngày đã qua để 
   m.chay('batNhacViec');
   const s = Object.values(m.lich[m.kho.LICH])[0];
   s.start.dateTime = '2027-01-03T09:00:00+07:00'; s.end.dateTime = '2027-01-03T09:30:00+07:00';
-  m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp 2026-12-31T23:50 30,0']);
+  m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp 2026-12-31T23:50 0']);
   m.luc = '2027-01-01T00:05:00+07:00'; // sự kiện kéo qua nửa đêm, hạn đã thành hôm qua
   assert.deepEqual(m.chay('dongBoLich'), { insert: 0, update: 0, remove: 0 });
   m.luc = '2027-01-02T08:00:00+07:00'; m.viec = [v('a', 'Họp', '2027-01-04', '10:00')];
-  m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp 2027-01-04T10:00 30,0']);
+  m.chay('dongBoLich'); assert.deepEqual(m.xem(), ['Họp 2027-01-04T10:00 0']);
+});
+test('nhắc lúc bắt đầu, không phải lúc hết hạn; việc đã bắt đầu thì không chép lại mỗi lần chạy', () => {
+  const m = dung([v('a', 'Lập hồ sơ', '2027-01-03', '10:00', { NgayBatDau: '2027-01-02' }), v('b', 'Đang làm', '2027-01-09', '08:00', { NgayBatDau: '2026-12-29' })]);
+  m.chay('batNhacViec');
+  assert.deepEqual(m.xem(), ['Lập hồ sơ 2027-01-02T10:00 0']);
+  assert.match(Object.values(m.lich[m.kho.LICH])[0].description, /^Hạn 03\/01\/2027/);
+  m.luc = '2027-01-03T08:00:00+07:00';
+  assert.deepEqual(m.chay('dongBoLich'), { insert: 0, update: 0, remove: 0 });
 });
 test('Firestore lỗi thì không gỡ gì; một việc sai ngày không chặn việc khác; tắt thì gỡ việc sắp tới', () => {
   const m = dung([v('a', 'Họp', '2027-01-05')]);

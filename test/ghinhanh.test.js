@@ -28,4 +28,12 @@ test('ghi một câu: việc lặp lại thiếu hạn thì phải điền mới
 test('ghi một câu: nhóm việc chỉ lấy trong danh sách', () => {
   assert.deepEqual(['công việc', 'Đời sống hằng ngày', 'Dự án', 'Báo cáo', '', undefined].map((n) => viec({ nhom: n }).dong.Nhom), ['Công việc', 'Đời sống hằng ngày', 'Dự án', '', '', '']);
 });
+test('ghi một câu: ngày bắt đầu và hạn riêng', () => {
+  const d = (m) => { const v = viec(m).dong; return [v.NgayBatDau, v.HanChot, v.Gio]; };
+  assert.deepEqual(d({ ngay: '2027-01-02', gio: '10:00', han: '2027-01-03' }), ['2027-01-02', '2027-01-03', '10:00']);
+  assert.deepEqual(d({ ngay: '2027-01-02', gio: '10:00', han: '' }), ['', '2027-01-02', '10:00']);
+  assert.deepEqual(d({ ngay: '2027-01-05', gio: '', han: '2027-01-03' }), ['', '2027-01-05', ''], 'hạn trước ngày bắt đầu thì bỏ');
+  assert.deepEqual(d({ ngay: '', gio: '', han: '2027-01-03' }), ['', '2027-01-03', '']);
+  assert.deepEqual(d({ ngay: '2026-12-05', gio: '', han: '2026-12-08', lapLai: 'thang' }), ['2027-01-05', '2027-01-08', '']);
+});
 test('ghi một câu: lời dặn có quy tắc lặp', () => { assert.match(loiDan(nhom, nay), /lapLai chỉ dùng cho việc/); });

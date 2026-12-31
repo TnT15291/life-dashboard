@@ -1,7 +1,7 @@
 // Máy chủ MCP cho Claude đọc ghi dashboard. Không đụng mạng: nhận một "kho" (Firestore thật hoặc giả trong bộ nhớ),
 // nên kiểm tra được bằng npm test. Cách mỗi lệnh đổi một dòng lấy từ lenh.js của app (wrangler gói kèm lúc deploy).
-import { NHOM_VIEC } from '../../public/js/xuly.js';
-import { COT, CACH_AP_DUNG, dongNhatKy, dongDayDu, khopDong, lanSau } from '../../public/js/lenh.js';
+import { NHOM_VIEC, ngayBatDau } from '../../public/js/xuly.js';
+import { COT, CACH_AP_DUNG, dongNhatKy, dongDayDu, khopDong, lanSau, chuanViec } from '../../public/js/lenh.js';
 
 export const PHIEN_BAN_HO_TRO = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const TRANG_DOC = Object.keys(COT);
@@ -37,17 +37,17 @@ const CONG_CU = [
   },
   {
     name: 'them_dong',
-    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3... Việc lặp lại ở CongViec: đặt LapLai là "Tuần", "Tháng" hoặc "Năm" kèm HanChot; để trống là một lần. Nhom của CongViec là một trong: ' + NHOM_VIEC.join(', ') + '.',
+    description: 'Thêm một dòng mới. dong là object theo tên cột của trang (xem xem_du_lieu). Cột đầu (Ten, Thang, Ngay...) bắt buộc. Tiền và điểm là số, không phải chữ. Không thêm vào NhatKy hay CaiDat. Gọi lại với cùng nội dung trong ngày thì không thêm lần nữa (daCoSan: true); muốn thêm một dòng giống hệt thì đặt banThu là 2, 3... Việc lặp lại ở CongViec: đặt LapLai là "Tuần", "Tháng" hoặc "Năm" kèm HanChot; để trống là một lần. Ngày giờ ở CongViec: NgayBatDau và Gio là lúc việc bắt đầu hiện và nhắc, HanChot chỉ để tính trễ; việc làm trong một ngày thì chỉ cần HanChot và Gio. Muốn nhắc khác ngày hạn thì đặt NgayBatDau, không ghi vào GhiChu. Nhom của CongViec là một trong: ' + NHOM_VIEC.join(', ') + '.',
     inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_THEM }, dong: { type: 'object' }, banThu: { type: 'integer', minimum: 1, description: 'Bản thứ mấy của cùng một nội dung trong ngày, mặc định 1.' } }, required: ['trang', 'dong'], additionalProperties: false }
   },
   {
     name: 'sua_dong',
-    description: 'Sửa vài cột của một dòng. id lấy từ _id; ten là cột đầu hiện tại của dòng, để chắc là đúng dòng. Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec; chốt ý tưởng thì dùng chot_y_tuong. Với việc có LapLai, sửa HanChot là dời cả chuỗi; chỉ dời lần này thì dùng hoan ở cap_nhat_cong_viec.',
+    description: 'Sửa vài cột của một dòng. id lấy từ _id; ten là cột đầu hiện tại của dòng, để chắc là đúng dòng. Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec; chốt ý tưởng thì dùng chot_y_tuong. Với việc có LapLai, sửa HanChot hay NgayBatDau là dời cả chuỗi; chỉ dời lần này thì dùng hoan ở cap_nhat_cong_viec.',
     inputSchema: { type: 'object', properties: { trang: { type: 'string', enum: TRANG_SUA }, id: { type: 'string' }, ten: { type: 'string' }, thayDoi: { type: 'object' } }, required: ['trang', 'id', 'ten', 'thayDoi'], additionalProperties: false }
   },
   {
     name: 'cap_nhat_cong_viec',
-    description: 'Xong, hoãn, hủy hoặc mở lại một việc ở trang CongViec, kèm một dòng NhatKy như nút trong app. Hoãn cần hanMoi (yyyy-MM-dd), gio (HH:mm) nếu có. Việc có LapLai: xong hoặc hủy thì tự thêm lần kế tiếp (trả về ở lanSau); hủy hẳn cả chuỗi thì đặt dungLap true.',
+    description: 'Xong, hoãn, hủy hoặc mở lại một việc ở trang CongViec, kèm một dòng NhatKy như nút trong app. Hoãn cần hanMoi (yyyy-MM-dd) là ngày bắt đầu mới, gio (HH:mm) là giờ nhắc mới nếu có; việc có NgayBatDau thì HanChot chỉ đổi khi ngày mới vượt hạn. Việc có LapLai: xong hoặc hủy thì tự thêm lần kế tiếp (trả về ở lanSau); hủy hẳn cả chuỗi thì đặt dungLap true.',
     inputSchema: { type: 'object', properties: {
       id: { type: 'string' }, ten: { type: 'string' },
       hanhDong: { type: 'string', enum: ['xong', 'hoan', 'huy', 'molai'] },
@@ -91,7 +91,7 @@ const laSo = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const NGAY = [laNgay, 'ngày có thật, dạng yyyy-MM-dd'], SO = [laSo, 'số không âm (không phải chữ)'];
 const NGUYEN = [(v) => laSo(v) && Number.isInteger(v), 'số nguyên không âm (không phải chữ)'], DIEM = [(v) => Number.isInteger(v) && v >= 1 && v <= 5, 'số từ 1 đến 5'];
 const KHUON = {
-  HanChot: NGAY, NgayXong: NGAY, NgayCham: NGAY, NgayChot: NGAY, Ngay: NGAY,
+  HanChot: NGAY, NgayBatDau: NGAY, NgayXong: NGAY, NgayCham: NGAY, NgayChot: NGAY, Ngay: NGAY,
   Tuan: [(v) => laNgay(v) && new Date(v + 'T00:00:00Z').getUTCDay() === 1, 'ngày thứ Hai đầu tuần, dạng yyyy-MM-dd'],
   Thang: [(v) => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v), 'tháng dạng yyyy-MM'],
   LapLai: [(v) => ['Tuần', 'Tháng', 'Năm'].includes(v), '"Tuần", "Tháng", "Năm" hoặc để trống'],
@@ -102,6 +102,7 @@ const KHUON = {
 };
 const trong = (v) => v === null || v === undefined || String(v).trim() === '';
 const canHan = (d) => { if (!trong(d.LapLai) && trong(d.HanChot)) throw new LoiDung('Việc lặp lại cần có HanChot. Chưa ghi gì.'); };
+const thuTuNgay = (d) => { if (!trong(d.NgayBatDau) && !trong(d.HanChot) && d.NgayBatDau > d.HanChot) throw new LoiDung(`NgayBatDau (${d.NgayBatDau}) sau HanChot (${d.HanChot}). Sửa cả hai cho khớp. Chưa ghi gì.`); };
 const DUNG_LENH = 'Xong, hủy, mở lại việc thì dùng cap_nhat_cong_viec, để có ngày xong và dòng nhật ký';
 
 function kiemCot(trang, obj) {
@@ -111,7 +112,7 @@ function kiemCot(trang, obj) {
   Object.entries(obj).forEach(([k, v]) => {
     if (v !== null && typeof v === 'object') throw new LoiDung(`Cột ${k} phải là chữ, số hoặc đúng/sai`);
     if (k === 'UserId' && v) throw new LoiDung('Không đặt UserId');
-    if (k === 'NgayGoc') throw new LoiDung('Cột NgayGoc do app tự tính, không đặt');
+    if (k === 'NgayGoc' || k === 'TruocHan') throw new LoiDung(`Cột ${k} do app tự tính, không đặt`);
     if (trong(v)) { if (k === COT[trang][0]) throw new LoiDung(`Cột ${k} không được để trống`); return; }
     const kh = trang === 'TaiChinh' && k === 'Loai' ? [(x) => x === 'Thu' || x === 'Chi', '"Thu" hoặc "Chi"']
       : trang === 'CongViec' && k === 'Nhom' ? [(x) => NHOM_VIEC.includes(x), 'một trong: ' + NHOM_VIEC.join(', ') + ' (hoặc để trống)'] : KHUON[k];
@@ -128,7 +129,7 @@ async function maTheoNoiDung(...x) {
 /** Việc đã ở đúng trạng thái lệnh muốn đưa tới: không ghi, không thêm NhatKy. */
 const daO = {
   xong: (d) => d.TrangThai === 'Xong', huy: (d) => d.TrangThai === 'Hủy', molai: (d) => !laXong(d.TrangThai),
-  hoan: (d, l) => d.HanChot === l.hanMoi && (l.gio === undefined || (d.Gio || '') === l.gio)
+  hoan: (d, l) => ngayBatDau(d) === l.hanMoi && (l.gio === undefined || (d.Gio || '') === l.gio)
 };
 
 /** Một lệnh ghi một dòng trong một giao dịch, giống guiLenh trong public/js/api.js. */
@@ -149,9 +150,18 @@ async function ghiLenh(kho, l) {
     }
     if (daO[l.loai]?.(cu, l)) return { _id: l.idDong, daCoSan: true, ...cu };
     if (l.loai === 'sua' && l.trang === 'CongViec' && 'TrangThai' in l.dong && laXong(cu.TrangThai)) throw new LoiDung(DUNG_LENH);
-    if (l.loai === 'sua' && l.trang === 'CongViec') canHan({ ...cu, ...l.dong });
+    let lam = l;
+    if (l.loai === 'sua' && l.trang === 'CongViec') {
+      const sau = { ...cu, ...l.dong };
+      if ('HanChot' in l.dong || 'NgayBatDau' in l.dong) {
+        thuTuNgay(sau);
+        const { HanChot, NgayBatDau } = chuanViec(sau);
+        lam = { ...l, dong: { ...l.dong, HanChot, NgayBatDau } };
+      }
+      canHan({ ...cu, ...lam.dong });
+    }
     if (l.loai === 'hoan') l.soLanHoan = (Number(cu.SoLanHoan) || 0) + 1; // đếm trong giao dịch, để không mất lần hoãn vừa ghi từ app
-    const doi = CACH_AP_DUNG[l.loai](cu, l);
+    const doi = CACH_AP_DUNG[l.loai](cu, lam);
     if (l.loai === 'hoan' && l.gio !== undefined) doi.Gio = l.gio;
     gd.capNhat(l.trang, l.idDong, doi);
     const nk = dongNhatKy(l, cu);
@@ -162,19 +172,19 @@ async function ghiLenh(kho, l) {
 
 function tomTat(duLieu, ngay) {
   const viec = (duLieu.CongViec || []).filter((d) => !laXong(d.TrangThai));
-  const tuan = congNgay(ngay, 7);
-  const gon = (d) => ({ _id: d._id, Ten: d.Ten, HanChot: d.HanChot, Gio: d.Gio || '', Nhom: d.Nhom || '', TrangThai: d.TrangThai || '', ...(d.LapLai && { LapLai: d.LapLai }) });
-  const theoHan = (a, b) => String(a.HanChot).localeCompare(String(b.HanChot)) || String(a.Gio || '').localeCompare(String(b.Gio || ''));
+  const tuan = congNgay(ngay, 7), tre = (d) => d.HanChot && d.HanChot < ngay;
+  const gon = (d) => ({ _id: d._id, Ten: d.Ten, ...(d.NgayBatDau && { NgayBatDau: d.NgayBatDau }), HanChot: d.HanChot, Gio: d.Gio || '', Nhom: d.Nhom || '', TrangThai: d.TrangThai || '', ...(d.LapLai && { LapLai: d.LapLai }) });
+  const theoHan = (a, b) => ngayBatDau(a).localeCompare(ngayBatDau(b)) || String(a.Gio || '').localeCompare(String(b.Gio || ''));
   const thang = ngay.slice(0, 7);
   const tc = (duLieu.TaiChinh || []).filter((d) => String(d.Thang) === thang);
   const tong = (loai) => tc.filter((d) => String(d.Loai).toLowerCase() === loai).reduce((s, d) => s + (Number(d.SoTien) || 0), 0);
   const thu = tong('thu'), chi = tong('chi');
   return {
     homNay: ngay,
-    treHan: viec.filter((d) => d.HanChot && d.HanChot < ngay).sort(theoHan).map(gon),
-    homNayPhaiLam: viec.filter((d) => d.HanChot === ngay).sort(theoHan).map(gon),
-    bayNgayToi: viec.filter((d) => d.HanChot > ngay && d.HanChot <= tuan).sort(theoHan).map(gon),
-    chuaCoHan: viec.filter((d) => !d.HanChot).length,
+    treHan: viec.filter(tre).sort(theoHan).map(gon),
+    homNayPhaiLam: viec.filter((d) => !tre(d) && ngayBatDau(d) && ngayBatDau(d) <= ngay).sort(theoHan).map(gon),
+    bayNgayToi: viec.filter((d) => ngayBatDau(d) > ngay && ngayBatDau(d) <= tuan).sort(theoHan).map(gon),
+    chuaCoHan: viec.filter((d) => !ngayBatDau(d)).length,
     taiChinhThangNay: { thang, thu, chi, conLai: thu - chi }
   };
 }
@@ -199,7 +209,7 @@ async function goiCongCu(kho, ten, a = {}, taoId) {
       kiemCot(a.trang, a.dong);
       const dau = COT[a.trang][0];
       if (String(a.dong[dau] ?? '').trim() === '') throw new LoiDung(`Thiếu cột ${dau}`);
-      if (a.trang === 'CongViec') canHan(a.dong);
+      if (a.trang === 'CongViec') { thuTuNgay(a.dong); a.dong = chuanViec(a.dong); canHan(a.dong); }
       const dong = dongDayDu(a.trang, { ...a.dong, UserId: '' });
       const l = lenh({ loai: 'them', trang: a.trang, dong, idDong: await maTheoNoiDung(a.trang, ngay, Number(a.banThu) || 1, COT[a.trang].map((c) => dong[c])) });
       return { daThem: await ghiLenh(kho, l) };

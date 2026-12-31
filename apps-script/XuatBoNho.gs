@@ -93,8 +93,9 @@ function taoBoNho_(dl, ky, luc) {
   var mocGio = luc < ky.den + ' 23:59' ? luc : ky.den + ' 23:59', moc = mocGio.slice(0, 10);
 
   // Công việc
-  var han = function (v) { return v.HanChot + ' ' + (v.Gio || '23:59'); };
-  var hanChu = function (v) { return v.HanChot ? 'hạn ' + ngay(v.HanChot) + (v.Gio ? ' ' + v.Gio : '') : 'chưa có hạn'; };
+  var gioHan = function (v) { return v.NgayBatDau ? '' : v.Gio; }; // có ngày bắt đầu riêng thì Gio là giờ nhắc, không phải giờ của hạn
+  var han = function (v) { return v.HanChot + ' ' + (gioHan(v) || '23:59'); };
+  var hanChu = function (v) { return v.HanChot ? 'hạn ' + ngay(v.HanChot) + (gioHan(v) ? ' ' + gioHan(v) : '') : 'chưa có hạn'; };
   var viec = dl.CongViec.filter(function (v) { return v.TrangThai !== 'Hủy'; });
   var daXong = function (v) { return v.TrangThai === 'Xong' && (!v.NgayXong || v.NgayXong <= moc); };
   var mo = viec.filter(function (v) { return !daXong(v); }).sort(function (a, b) { return (a.HanChot ? han(a) : '9') < (b.HanChot ? han(b) : '9') ? -1 : 1; });

@@ -183,6 +183,21 @@ test('việc lặp lại: xong thì thêm lần sau đúng một lần, dungLap 
     ['sua_dong', { trang: 'CongViec', id: id + '_3', ten: 'Đóng tiền', thayDoi: { HanChot: '' } }], ['sua_dong', { trang: 'CongViec', id: id + '_3', ten: 'Đóng tiền', thayDoi: { NgayGoc: homNay } }]]) assert.equal((await cc(k, ten, a)).isError, true, JSON.stringify(a));
 });
 
+test('ngày bắt đầu: tổng quan xếp theo lúc bắt đầu, sai thứ tự thì từ chối, hoãn giữ hạn', async () => {
+  const k = mau(), cong = (n) => new Date(Date.parse(homNay) + n * 864e5).toISOString().slice(0, 10), v = (i) => k.kho.CongViec.get(i);
+  const them = async (dong) => (await cc(k, 'them_dong', { trang: 'CongViec', dong })).structuredContent.daThem._id;
+  const dangLam = await them({ Ten: 'Hồ sơ', NgayBatDau: cong(-2), HanChot: cong(20) }), sap = await them({ Ten: 'Sắp', NgayBatDau: cong(3), HanChot: cong(20), Gio: '10:00' }), don = await them({ Ten: 'Đơn', NgayBatDau: cong(2) });
+  assert.deepEqual([v(don).NgayBatDau, v(don).HanChot], ['', cong(2)]);
+  const tq = (await cc(k, 'tong_quan', {})).structuredContent, ma = (ds) => ds.map((d) => d._id);
+  assert.ok(ma(tq.homNayPhaiLam).includes(dangLam)); assert.deepEqual(ma(tq.bayNgayToi), [don, sap]); assert.ok(!ma(tq.treHan).includes(dangLam));
+  const sua = (id, ten, thayDoi) => cc(k, 'sua_dong', { trang: 'CongViec', id, ten, thayDoi });
+  for (const x of [{ NgayBatDau: cong(21) }, { HanChot: cong(1) }, { TruocHan: 2 }, { NgayBatDau: '2/1' }]) assert.equal((await sua(sap, 'Sắp', x)).isError, true, JSON.stringify(x));
+  await sua(don, 'Đơn', { HanChot: cong(9), NgayBatDau: cong(2) }); assert.deepEqual([v(don).NgayBatDau, v(don).HanChot], [cong(2), cong(9)]);
+  const hoan = () => cc(k, 'cap_nhat_cong_viec', { id: sap, ten: 'Sắp', hanhDong: 'hoan', hanMoi: cong(5), gio: '09:00' });
+  await hoan(); await hoan();
+  assert.deepEqual([v(sap).NgayBatDau, v(sap).HanChot, v(sap).Gio, v(sap).SoLanHoan], [cong(5), cong(20), '09:00', 1]);
+});
+
 test('xem_du_lieu: quá giới hạn thì giữ dòng mới nhất', async () => {
   const k = khoGia({ GioTietKiem: Array.from({ length: 105 }, (_, i) => ({ _id: 'g' + i, Viec: 'g' + i })) });
   const kq = (await cc(k, 'xem_du_lieu', { trang: 'GioTietKiem' })).structuredContent;

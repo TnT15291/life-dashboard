@@ -9,9 +9,9 @@ var TRANG_DB = ['CongViec', 'Viec', 'YTuong', 'TaiChinh', 'SucKhoe', 'GioTietKie
 // Trang mới chưa có trong Sheet: sao lưu tự tạo với dòng tiêu đề này (giống COT trong public/js/lenh.js).
 var TRANG_TU_TAO = { NhatKyNgay: ['Ngay', 'Gio', 'HoatDong', 'CamXuc', 'MucCamXuc', 'ViTri', 'GhiChu', 'UserId'] };
 // Cột mới của trang đã có trong Sheet: sao lưu tự thêm tiêu đề vào cuối dòng 1 nếu chưa có.
-var COT_THEM = { CongViec: ['LapLai', 'NgayGoc'] };
+var COT_THEM = { CongViec: ['LapLai', 'NgayGoc', 'NgayBatDau', 'TruocHan'] };
 var COT_TINH = ['DiemUuTien', 'NhomUuTien', 'Diem', 'PhutTietKiemMoiTuan']; // cột công thức trong Sheet: không chép, không ghi đè
-var COT_NGAY = ['HanChot', 'NgayXong', 'NgayCham', 'NgayChot', 'Ngay', 'HanCu', 'HanMoi', 'Tuan', 'NgayGoc'];
+var COT_NGAY = ['HanChot', 'NgayXong', 'NgayCham', 'NgayChot', 'Ngay', 'HanCu', 'HanMoi', 'Tuan', 'NgayGoc', 'NgayBatDau'];
 var MUI_GIO = 'Asia/Ho_Chi_Minh';
 
 /** Chỉ đếm, không ghi gì. Xem nhật ký để biết dòng nào sẽ được chuyển. */

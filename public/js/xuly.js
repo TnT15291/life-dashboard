@@ -28,7 +28,11 @@ export function hanLanSau(v, homNay) {
   do han = congKy(goc, v.LapLai, n++); while (han <= v.HanChot || han < homNay);
   return { han, goc: han.slice(8) === goc.slice(8) || v.LapLai === 'Tuần' ? '' : goc }; // chỉ nhớ gốc khi ngày bị lùi về cuối tháng
 }
+/** Ngày việc bắt đầu hiện và nhắc. Không ghi riêng thì chính là ngày hạn. */
+export const ngayBatDau = (v) => laNgay(v.NgayBatDau) ? v.NgayBatDau : v.HanChot || '';
 const DONG = ['Xong', 'Hủy'];
+
+const gioXep = (v) => v.daBatDau ? '99' : v.Gio || '98'; // việc bắt đầu từ hôm trước xếp sau việc của hôm nay
 
 export function docCaiDat(rows = []) {
   const kq = { NguongLamGap: 15, NguongLenLich: 6, SoNgayBaoDo: 3, PhutLamMoi: 5 };
@@ -36,12 +40,14 @@ export function docCaiDat(rows = []) {
   return kq;
 }
 
-/** Việc đang mở theo hạn, việc đã đóng, và tỉ lệ đúng hạn 30 ngày. */
+/** Việc đang mở theo ngày hiện, việc đã đóng, và tỉ lệ đúng hạn 30 ngày.
+ *  conLai: số ngày tới hạn, chỉ để biết trễ. toi: số ngày tới lúc hiện (âm là trễ hạn, 0 là hôm nay, kể cả việc đã bắt đầu mà chưa tới hạn). */
 export function xuLyCongViec(rows = [], homNay, cd) {
   const mo = rows.filter((r) => !DONG.includes(r.TrangThai)).map((r) => {
     const conLai = laNgay(r.HanChot) ? cachNgay(homNay, r.HanChot) : null;
-    return { ...r, conLai, muc: conLai === null ? 'khongHan' : conLai < 0 ? 'tre' : conLai <= cd.SoNgayBaoDo ? 'gap' : 'thuong' };
-  }).sort((a, b) => (a.conLai ?? 1e6) - (b.conLai ?? 1e6) || (a.Gio || '99').localeCompare(b.Gio || '99'));
+    const bd = ngayBatDau(r), denBD = laNgay(bd) ? cachNgay(homNay, bd) : null, tre = conLai !== null && conLai < 0;
+    return { ...r, conLai, toi: tre ? conLai : denBD === null ? null : Math.max(0, denBD), daBatDau: !tre && denBD !== null && denBD < 0, muc: conLai === null ? 'khongHan' : conLai < 0 ? 'tre' : conLai <= cd.SoNgayBaoDo ? 'gap' : 'thuong' };
+  }).sort((a, b) => (a.toi ?? 1e6) - (b.toi ?? 1e6) || gioXep(a).localeCompare(gioXep(b)));
   const dong = rows.filter((r) => DONG.includes(r.TrangThai)).sort((a, b) => (b.NgayXong || b.HanChot || '').localeCompare(a.NgayXong || a.HanChot || ''));
   const xong30 = dong.filter((r) => r.TrangThai === 'Xong' && laNgay(r.NgayXong) && laNgay(r.HanChot) && cachNgay(r.NgayXong, homNay) <= 30);
   const tuan = homNay && thuHai(homNay);
@@ -52,30 +58,31 @@ export function xuLyCongViec(rows = [], homNay, cd) {
   };
 }
 
-/** Màn hình Hôm nay: tiến độ, số việc trễ, việc nên làm tiếp (hôm nay trước, rồi việc trễ, rồi việc gần nhất). */
+/** Màn hình Hôm nay: tiến độ, số việc trễ, việc nên làm tiếp (hôm nay trước, rồi việc trễ, rồi việc gần nhất).
+ *  Việc kéo dài nhiều ngày chỉ tính vào tiến độ ở ngày bắt đầu và ngày hạn. */
 export function xuLyHomNay({ mo, dong }, homNay) {
-  const nay = mo.filter((v) => v.conLai === 0), tre = mo.filter((v) => v.muc === 'tre');
+  const nay = mo.filter((v) => v.toi === 0), tre = mo.filter((v) => v.muc === 'tre');
   const xong = dong.filter((v) => v.TrangThai === 'Xong' && v.NgayXong === homNay).length;
   const tiep = nay[0] || tre[0] || mo[0] || null;
-  return { xong, tong: xong + nay.length, tre: tre.length, tiep, con: nay.filter((v) => v !== tiep) };
+  return { xong, tong: xong + nay.filter((v) => !v.daBatDau || v.conLai === 0).length, tre: tre.length, tiep, con: nay.filter((v) => v !== tiep) };
 }
 
 /** Nhóm việc để đọc từ trên xuống. */
 export function chiaNhom(mo) {
   const nhom = [['Trễ hạn', (c) => c !== null && c < 0], ['Hôm nay', (c) => c === 0], ['Ngày mai', (c) => c === 1],
     ['7 ngày tới', (c) => c > 1 && c <= 7], ['Sau đó', (c) => c > 7], ['Chưa có hạn', (c) => c === null]];
-  return nhom.map(([ten, f]) => ({ ten, ds: mo.filter((v) => f(v.conLai)) })).filter((n) => n.ds.length);
+  return nhom.map(([ten, f]) => ({ ten, ds: mo.filter((v) => f(v.toi)) })).filter((n) => n.ds.length);
 }
 
 /** Dải ngày: cột trễ, rồi soNgay ngày kể từ hôm nay. */
 export function xuLyDaiNgay(mo, homNay, soNgay) {
   const cot = [{ khoa: 'tre', ds: mo.filter((v) => v.muc === 'tre') }];
-  for (let i = 0; i < soNgay; i++) { const n = congNgay(homNay, i); cot.push({ khoa: n, ds: mo.filter((v) => v.HanChot === n) }); }
+  for (let i = 0; i < soNgay; i++) cot.push({ khoa: congNgay(homNay, i), ds: mo.filter((v) => v.toi === i) });
   return cot;
 }
 
-/** Việc có hạn xa hơn soNgay ngày, hạn gần đứng trước (mo đã xếp sẵn). Không gồm việc chưa có hạn. */
-export const xuLyHanXa = (mo, soNgay) => mo.filter((v) => v.conLai !== null && v.conLai > soNgay);
+/** Việc hiện sau hơn soNgay ngày nữa, gần đứng trước (mo đã xếp sẵn). Không gồm việc chưa có hạn. */
+export const xuLyHanXa = (mo, soNgay) => mo.filter((v) => v.toi !== null && v.toi > soNgay);
 
 /** Điểm giống cột Diem trong Sheet: Ảnh hưởng x Khẩn cấp x Phù hợp / Công sức. Thiếu số nào thì chưa có điểm. */
 export function tinhDiem(r) {

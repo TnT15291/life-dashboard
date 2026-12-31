@@ -64,7 +64,7 @@ Sau bước 6, **không nhập ở dashboard cũ hay sửa tay trong Sheet nữa
 
 ## Nhắc việc qua Google Calendar
 
-`apps-script-lich/` là một dự án Apps Script riêng: mỗi 10 phút chép việc đang mở, có hạn từ hôm nay, sang lịch "Việc (Dashboard)" để Calendar báo trên điện thoại. Việc có giờ báo trước 30 phút và đúng giờ; không ghi giờ thì báo 7:30 sáng ngày đến hạn (đổi ở đầu `NhacViec.gs`). Xong, hủy, xóa thì tự gỡ; hoãn thì tự dời. Chỉ một chiều từ app sang lịch. Script chỉ đụng được vào lịch do nó tạo.
+`apps-script-lich/` là một dự án Apps Script riêng: mỗi 10 phút chép việc đang mở, bắt đầu từ hôm nay trở đi, sang lịch "Việc (Dashboard)" để Calendar báo trên điện thoại. Báo một lần, đúng ngày bắt đầu và giờ nhắc; không ghi giờ thì báo 7:30 sáng (đổi ở đầu `NhacViec.gs`). Xong, hủy, xóa thì tự gỡ; hoãn thì tự dời. Chỉ một chiều từ app sang lịch. Script chỉ đụng được vào lịch do nó tạo.
 
 1. Trong `apps-script-lich/`: `npx @google/clasp create-script --title "Dashboard - nhắc việc" --type standalone`, rồi `git checkout appsscript.json` (lệnh tạo có thể ghi đè file này), rồi `npx @google/clasp push -f`.
 2. Mở dự án, chạy `batNhacViec`, cho phép quyền.

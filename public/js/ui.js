@@ -1,5 +1,6 @@
 // Đồ dùng chung cho giao diện: tạo phần tử, định dạng, hộp thoại, biểu mẫu.
-import { tuNgay, cachNgay, congNgay, thuHai, raNgay, MUC_CAM_XUC, NHOM_VIEC } from './xuly.js';
+import { tuNgay, cachNgay, congNgay, thuHai, raNgay, MUC_CAM_XUC, NHOM_VIEC, ngayBatDau } from './xuly.js';
+import { chuanViec } from './lenh.js';
 import { icon } from './icon.js';
 
 /** Tạo phần tử. Chữ luôn đi qua text node nên dữ liệu không thể chèn mã HTML. */
@@ -61,11 +62,12 @@ export function hoiLai(cauHoi, nut, lam) {
 
 // Mỗi ô: [cột, nhãn, kiểu, tùy chọn]. Kiểu: text, textarea, goiy, chon, diem, tien, number, date, time, month.
 // diem lưu số 1 đến 5; tùy chọn chon đặt tên cho từng mức. canKhi: ô này bắt buộc khi cột kia có giá trị. haiCot: nhãn dài thì xếp hai cột.
+// tuO: ngày không được trước ngày ở cột kia. caHang: chiếm cả hàng.
 const BON_DIEM = [['AnhHuong', 'Ảnh hưởng', 'diem'], ['KhanCap', 'Khẩn cấp', 'diem'], ['PhuHop', 'Phù hợp', 'diem'], ['CongSuc', 'Công sức', 'diem']];
 const GHI_CHU = ['GhiChu', 'Ghi chú', 'textarea'];
 const CAN = { required: true }, SO_NGUYEN = { min: 0, step: 1 }, SO_LE = { min: 0, step: 'any' };
 export const BIEU_MAU = {
-  CongViec: { ten: 'Việc', o: [['Ten', 'Tên việc', 'text', CAN], ['HanChot', 'Hạn', 'date', { canKhi: 'LapLai' }], ['Gio', 'Giờ', 'time'], ['LapLai', 'Lặp lại', 'chon', { chon: [['', 'Một lần'], 'Tuần', 'Tháng', 'Năm'] }], ['Nhom', 'Nhóm', 'chon', { chon: NHOM_VIEC, haiCot: true }], ['TrangThai', 'Tình trạng', 'goiy'], GHI_CHU] },
+  CongViec: { ten: 'Việc', o: [['Ten', 'Tên việc', 'text', CAN], ['NgayBatDau', 'Bắt đầu', 'date', { canKhi: 'LapLai' }], ['Gio', 'Giờ nhắc', 'time'], ['HanChot', 'Hạn (để trống nếu xong trong ngày)', 'date', { tuO: 'NgayBatDau', caHang: true }], ['LapLai', 'Lặp lại', 'chon', { chon: [['', 'Một lần'], 'Tuần', 'Tháng', 'Năm'] }], ['Nhom', 'Nhóm', 'chon', { chon: NHOM_VIEC, haiCot: true }], ['TrangThai', 'Tình trạng', 'goiy'], GHI_CHU] },
   TaiChinh: { ten: 'Thu chi', o: [['Loai', 'Loại', 'chon', { chon: ['Chi', 'Thu'] }], ['SoTien', 'Số tiền (đồng)', 'tien', CAN], ['Nhom', 'Nhóm', 'goiy', CAN], ['ChiTiet', 'Chi tiết', 'goiy'], ['Thang', 'Tháng', 'month', CAN], GHI_CHU] },
   YTuong: { ten: 'Ý tưởng', o: [['Ten', 'Ý tưởng', 'text', CAN], ...BON_DIEM] },
   SucKhoe: { ten: 'Buổi tập', o: [['Loai', 'Môn', 'goiy', CAN], ['Phut', 'Số phút', 'number', SO_NGUYEN], ['Km', 'Số km', 'number', SO_LE], ['Ngay', 'Ngày', 'date', CAN], GHI_CHU] },
@@ -85,8 +87,13 @@ export function chonMot(nhan, ten, cac, v, haiCot) {
 
 /** goiY: { cột: [giá trị hay dùng] hoặc (lay) => [...] khi gợi ý tùy ô khác }. luu(dong) nhận giá trị mọi ô. them: nút phụ cạnh nút Lưu. */
 export function bieuMau(trang, giaTri, goiY, luu, them = []) {
+  if (trang === 'CongViec') { // trong form, Bắt đầu luôn có ngày; Hạn chỉ hiện khi khác ngày bắt đầu
+    const luuGoc = luu;
+    giaTri = { ...giaTri, NgayBatDau: ngayBatDau(giaTri), HanChot: giaTri.NgayBatDau ? giaTri.HanChot : '' };
+    luu = (d) => luuGoc(chuanViec(d));
+  }
   const lay = {}, veGoiY = [], xetCan = [];
-  const hang = BIEU_MAU[trang].o.map(([cot, nhan, kieu, { canKhi, ...tc } = {}]) => {
+  const hang = BIEU_MAU[trang].o.map(([cot, nhan, kieu, { canKhi, tuO, caHang, ...tc } = {}]) => {
     const id = 'o' + ++soO, v = giaTri[cot] ?? '';
     if (kieu === 'chon' || kieu === 'diem') {
       const cac = tc.chon || [1, 2, 3, 4, 5], la = kieu === 'chon' && v !== '' && !cac.some((c) => [c].flat()[0] === v); // giá trị cũ ngoài danh sách: thêm một nút để sửa ô khác không làm mất
@@ -101,6 +108,7 @@ export function bieuMau(trang, giaTri, goiY, luu, them = []) {
     if (laTien) o.addEventListener('input', () => { o.value = nghin(o.value); });
     lay[cot] = () => { const c = o.value.trim(); return laSo ? (c === '' ? '' : Number(c)) : laTien ? Number(c.replace(/\D/g, '')) || 0 : c; };
     if (canKhi) xetCan.push(() => { o.required = !!lay[canKhi](); });
+    if (tuO) xetCan.push(() => { o.min = lay[tuO](); });
     const oGoiY = kieu === 'goiy' ? h('div', { class: 'goi-y' }) : '';
     let cu = '';
     if (oGoiY) veGoiY.push(() => {
@@ -108,7 +116,7 @@ export function bieuMau(trang, giaTri, goiY, luu, them = []) {
       if (cu === (cu = cac.join('|'))) return; // không đổi thì giữ nguyên nút đang bấm
       oGoiY.replaceChildren(...cac.map((c) => h('button', { type: 'button', onclick: () => { o.value = c; o.dispatchEvent(new Event('input', { bubbles: true })); } }, c)));
     });
-    return h('div', { class: 'o-nhap' + (NUA_HANG.includes(kieu) ? ' nua' : '') }, h('label', { for: id }, nhan, tc.required ? h('span', { class: 'can', 'aria-hidden': 'true' }, ' *') : ''), o, oGoiY);
+    return h('div', { class: 'o-nhap' + (NUA_HANG.includes(kieu) && !caHang ? ' nua' : '') }, h('label', { for: id }, nhan, tc.required ? h('span', { class: 'can', 'aria-hidden': 'true' }, ' *') : ''), o, oGoiY);
   });
   const gui = (e) => { e.preventDefault(); luu(Object.fromEntries(Object.entries(lay).map(([c, f]) => [c, f()]))); };
   const capNhat = () => [...veGoiY, ...xetCan].forEach((f) => f());
@@ -125,6 +133,7 @@ export function hopHoan(v, chon) {
     const o = h('input', { type: 'date', min: nay, id: 'ngayHoan', required: true });
     return h('div', { class: 'hop-hoan' },
       Number(v.SoLanHoan) ? h('p', { class: 'mo' }, 'Việc này đã hoãn ' + v.SoLanHoan + ' lần.') : '',
+      v.NgayBatDau ? h('p', { class: 'mo' }, 'Dời ngày bắt đầu. Hạn ' + ngayNgan(v.HanChot) + ' chỉ đổi khi ngày mới vượt hạn.') : '',
       h('div', { class: 'chon-ngay' }, ds.map(([ten, n]) => h('button', { type: 'button', onclick: () => { dong(); chon(n); } }, h('b', {}, ten), h('span', {}, thuNgan(n) + ' ' + ngayNgan(n))))),
       h('form', { class: 'ngay-khac', onsubmit: (e) => { e.preventDefault(); dong(); chon(o.value); } }, h('label', { for: 'ngayHoan' }, 'Ngày khác'), o, h('button', { class: 'nut-chinh' }, 'Hoãn')));
   });

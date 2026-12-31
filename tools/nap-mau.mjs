@@ -35,6 +35,7 @@ const MAU = {
     cv('Soạn kế hoạch quý', 'Công việc', '', 8),
     cv('Dựng bản thử app đặt hàng', 'Dự án', '', 12, { TrangThai: 'Đang làm' }),
     cv('Đóng tiền nhà', 'Đời sống hằng ngày', '', 2, { LapLai: 'Tháng' }),
+    cv('Lập hồ sơ thiết bị', 'Công việc', '', 9, { NgayBatDau: n(-1), Gio: '10:00' }),
     cv('Dọn ổ đĩa ảnh cũ', 'Đời sống hằng ngày', '', null),
     cv('Nộp phiếu xã C', 'Công việc', 'Xã C', -3, { TrangThai: 'Xong', NgayXong: n(-3) }),
     cv('Báo cáo tuần trước', 'Công việc', '', -7, { TrangThai: 'Xong', NgayXong: n(-6) }),

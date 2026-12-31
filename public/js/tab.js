@@ -17,7 +17,7 @@ function dongViecLai(loai, v, coLanSau = true) {
   const sau = coLanSau ? lanSau(v, v._id, homNay()) : null, them = sau && !coDong('CongViec', sau.id);
   lenh(loai, 'CongViec', v);
   if (them) ghi({ loai: 'them', trang: 'CongViec', idDong: sau.id, ten: v.Ten, dong: sau.dong });
-  thongBao((loai === 'xong' ? 'Đã xong “' : 'Đã hủy “') + v.Ten + '”' + (sau ? '. Lần sau: ' + hanDoc(sau.dong.HanChot, homNay()) : ''), 'Hoàn tác', () => {
+  thongBao((loai === 'xong' ? 'Đã xong “' : 'Đã hủy “') + v.Ten + '”' + (sau ? '. Lần sau: ' + hanDoc(x.ngayBatDau(sau.dong), homNay()) : ''), 'Hoàn tác', () => {
     if (them) lenh('xoa', 'CongViec', { _id: sau.id, Ten: v.Ten });
     moLai(v, v.TrangThai);
   });
@@ -116,12 +116,19 @@ function daiVuot(ma, ten, phu, the) {
   return h('section', {}, h('div', { class: 'dau-nhom' }, h('h2', {}, ten), phu, mui), d);
 }
 
+/** Nhãn ngày giờ của việc. Hạn chỉ ghi riêng khi khác ngày bắt đầu. coNgay: chỗ đang hiện chưa cho biết là ngày nào. */
+function nhanNgay(v, nay, coNgay) {
+  const han = hanDoc(v.HanChot, nay) + (v.conLai > 1 ? ', còn ' + v.conLai + ' ngày' : ''), gio = v.Gio && h('b', {}, v.Gio);
+  if (v.muc === 'tre') return [!v.NgayBatDau && gio, coNgay && h('span', { class: 'cam' }, han)];
+  if (!v.NgayBatDau) return [gio, coNgay && han];
+  return [v.daBatDau ? 'Từ ' + ngayNgan(v.NgayBatDau) : gio, !v.daBatDau && coNgay && 'Bắt đầu ' + hanDoc(v.NgayBatDau, nay).toLowerCase(), v.HanChot && 'Hạn ' + han.toLowerCase()];
+}
 function dongViec(dl, v, nay, coHan) {
   const soLan = Number(v.SoLanHoan) || 0, tinhTrang = ['Chưa làm', ''].includes(v.TrangThai || '') ? '' : v.TrangThai;
   return h('li', { class: 'viec ' + v.muc },
     oXong(v, () => xong(v)),
     than(v, () => moSuaViec(dl, v), h('span', { class: 'ten' }, v.Ten),
-      nhan(v.Gio && h('b', {}, v.Gio), coHan && h('span', { class: v.muc === 'tre' ? 'cam' : '' }, hanDoc(v.HanChot, nay) + (v.conLai > 1 ? ', còn ' + v.conLai + ' ngày' : '')), x.TEN_LAP[v.LapLai], v.Nhom, tinhTrang, soLan > 0 && 'Hoãn ' + soLan + ' lần')),
+      nhan(...nhanNgay(v, nay, coHan), x.TEN_LAP[v.LapLai], v.Nhom, tinhTrang, soLan > 0 && 'Hoãn ' + soLan + ' lần')),
     nutNho('Hoãn', 'clock', v, () => hoan(v)), nutNho('Hủy', 'prohibit', v, () => huy(v)));
 }
 // VanDeDaGiaiQuyet là số vấn đề, lời kể nằm ở GhiChu.
@@ -137,12 +144,12 @@ function manHomNay(dl, cd) {
   const sap = x.xuLyDaiNgay(kq.mo, nay, 8).filter((c) => c.khoa !== nay && c.ds.length);
   const o = (href, lop, con, lam) => h('a', { href, class: 'o ' + lop, onclick: lam }, con);
 
-  const viec = v ? [v, ...hn.con] : [], homNayCo = v?.conLai === 0;
-  const xa = x.xuLyHanXa(kq.mo, 7).filter((d) => d !== v); // dải Sắp tới dừng ở 7 ngày, việc hạn xa hơn nằm ở đây
+  const viec = v ? [v, ...hn.con] : [], homNayCo = v?.toi === 0;
+  const xa = x.xuLyHanXa(kq.mo, 7).filter((d) => d !== v); // dải Sắp tới dừng ở 7 ngày, việc xa hơn nằm ở đây
   // Thẻ đầu là việc nên làm ngay, các thẻ sau vuốt sang để xem.
   const theViec = (d, i) => h('section', { class: 'o the-viec' + (i ? '' : ' chinh'), 'aria-label': i ? d.Ten : 'Việc tiếp theo' },
     h('button', { type: 'button', class: 'viec-chinh', onclick: () => moSuaViec(dl, d) }, h('span', { class: 'to' }, d.Ten),
-      nhan(d.Gio && h('b', {}, d.Gio), !homNayCo && (hanDoc(d.HanChot, nay) || 'Chưa có hạn'), x.TEN_LAP[d.LapLai], d.Nhom, Number(d.SoLanHoan) > 0 && 'Hoãn ' + d.SoLanHoan + ' lần'), d.GhiChu && h('span', { class: 'ghi-chu' }, d.GhiChu)),
+      nhan(...nhanNgay(d, nay, !homNayCo), d.toi === null && 'Chưa có hạn', x.TEN_LAP[d.LapLai], d.Nhom, Number(d.SoLanHoan) > 0 && 'Hoãn ' + d.SoLanHoan + ' lần'), d.GhiChu && h('span', { class: 'ghi-chu' }, d.GhiChu)),
     h('div', { class: 'hang-nut' }, [['Xong', 'check', xong, i ? 'nut-chinh' : 'nut-sang'], ['Hoãn', 'clock', hoan, i ? 'nut' : 'nut-vien'], ['Hủy', 'prohibit', huy, i ? 'nut' : 'nut-vien']].map(([ten, hinh, lam, lop]) =>
       h('button', { type: 'button', class: lop, 'data-k': ten + (i ? d._id : 'chinh'), 'aria-label': ten + ': ' + d.Ten, onclick: () => lam(d) }, icon(hinh), ten))));
   const theNgay = (c) => {
@@ -182,7 +189,7 @@ function manViec(dl, cd) {
   return [
     h('div', { class: 'tuan', role: 'group', 'aria-label': 'Lọc việc theo ngày' }, dai.map(ngay)),
     loc ? h('section', {}, h('div', { class: 'dau-nhom' }, h('h2', {}, loc.khoa === 'tre' ? 'Trễ hạn' : hanDoc(loc.khoa, nay)), h('button', { type: 'button', class: 'nut-chu', onclick: () => chon(locNgay) }, 'Xem tất cả')),
-      loc.ds.length ? ds(loc.ds.map((v) => dongViec(dl, v, nay, loc.khoa === 'tre'))) : trong('Không có việc nào đến hạn ngày này.'))
+      loc.ds.length ? ds(loc.ds.map((v) => dongViec(dl, v, nay, loc.khoa === 'tre'))) : trong('Không có việc nào vào ngày này.'))
       : kq.mo.length ? x.chiaNhom(kq.mo).map((n) => nhom(n.ten, ds(n.ds.map((v) => dongViec(dl, v, nay, !['Hôm nay', 'Ngày mai', 'Chưa có hạn'].includes(n.ten))))))
         : trong('Không còn việc nào đang mở. Bấm “Thêm” khi có việc mới.'),
     kq.dong.length ? gap('dong', 'Đã xong ' + kq.xongTuanNay + ' việc tuần này' + (kq.dungHan ? ', đúng hạn ' + kq.dungHan.dung + '/' + kq.dungHan.tong + ' trong 30 ngày' : ''), ds(kq.dong.slice(0, 30).map(daDong))) : ''

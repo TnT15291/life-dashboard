@@ -19,7 +19,7 @@ function motKy(trang, nam, moc) {
   const daXong = (v) => v.TrangThai === 'Xong' && (!v.NgayXong || v.NgayXong <= cuoi);
   const xong = viec.filter((v) => daXong(v) && trong(v.NgayXong)), coHan = viec.filter((v) => trong(v.HanChot));
   const dung = coHan.filter((v) => daXong(v) && v.NgayXong <= v.HanChot).length;
-  const tre = coHan.filter((v) => daXong(v) ? v.NgayXong > v.HanChot : v.HanChot + ' ' + (v.Gio || '23:59') < moc).length;
+  const tre = coHan.filter((v) => daXong(v) ? v.NgayXong > v.HanChot : v.HanChot + ' ' + (!v.NgayBatDau && v.Gio || '23:59') < moc).length;
   const nk = loc('NhatKy', 'ThoiGian');
 
   const tc = (trang.TaiChinh || []).filter((r) => r.Thang >= dau.slice(0, 7) && r.Thang <= moc.slice(0, 7));

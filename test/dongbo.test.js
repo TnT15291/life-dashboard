@@ -61,9 +61,9 @@ test('sao lưu ra Sheet giữ dòng người khác, cột công thức, và khô
   const { moi, sh } = dung(mau());
   moi.chuyenSheetSangFirestore(); moi.saoLuuRaSheet();
   assert.deepEqual(sh.CongViec.o.map((d) => d[0]), ['Ten', 'A', "'=B", 'Của người khác', '']);
-  assert.deepEqual(sh.CongViec.o[0], ['Ten', 'HanChot', 'Gio', 'SoLanHoan', 'UserId', 'LapLai', 'NgayGoc']); // cột mới tự thêm ở cuối
+  assert.deepEqual(sh.CongViec.o[0], ['Ten', 'HanChot', 'Gio', 'SoLanHoan', 'UserId', 'LapLai', 'NgayGoc', 'NgayBatDau', 'TruocHan']); // cột mới tự thêm ở cuối
   moi.saoLuuRaSheet();
-  assert.equal(sh.CongViec.o[0].length, 7);
+  assert.equal(sh.CongViec.o[0].length, 9);
   assert.equal(sh.CongViec.o[1][1].getTime(), ngay(2026, 12, 20).getTime());
   assert.equal(sh.CongViec.o[3][4], 'u_x');
   assert.equal(sh.CongViec.o[1][4], 'u_toi');
