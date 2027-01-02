@@ -163,8 +163,8 @@ function cauHoi() {
   const homNay = raNgay(new Date()), { kho } = chu, c = (t) => trangCua(kho, t), tu = (t, cot, moc) => fs.query(c(t), fs.where(cot, '>=', moc));
   return {
     CongViec: [fs.query(c('CongViec'), fs.where('TrangThai', 'not-in', ['Xong', 'Hủy'])), tu('CongViec', 'HanChot', congNgay(homNay, -90)), tu('CongViec', 'NgayXong', congNgay(homNay, -90))],
+    TaiChinh: [c('TaiChinh')], // đủ mọi tháng, vì báo cáo cộng dồn tất cả đã ghi
     YTuong: [c('YTuong')], GioTietKiem: [c('GioTietKiem')], ThanhQua: [c('ThanhQua')], CaiDat: [c('CaiDat')],
-    TaiChinh: [tu('TaiChinh', 'Thang', congNgay(homNay, -365).slice(0, 7))],
     SucKhoe: [tu('SucKhoe', 'Ngay', congNgay(homNay, -90))],
     NhatKyNgay: [tu('NhatKyNgay', 'Ngay', congNgay(homNay, -90))],
     NhatKy: [fs.query(c('NhatKy'), fs.orderBy('ThoiGian', 'desc'), fs.limit(100))]
@@ -210,14 +210,13 @@ export function lamMoiNeuCu(phut) { if (trangThai === 'daVao' && Date.now() - lu
 
 /** Dữ liệu năm nam và năm trước đó nếu đã tải: { trang, luc }, luc là lúc tải (ms). Chưa tải thì null. */
 export const layHaiNam = (nam) => haiNam?.nguoi === chu && haiNam?.nam === nam ? haiNam : null;
-/** Tải hai năm, chỉ gọi khi mở báo cáo (khách tốn một lượt). ThanhQua và YTuong đã có đủ trong dữ liệu chính. */
+/** Tải hai năm, chỉ gọi khi mở báo cáo (khách tốn một lượt). TaiChinh, ThanhQua và YTuong đã có đủ trong dữ liệu chính. */
 export async function docHaiNam(nam) {
   if (trangThai !== 'daVao') throw Object.assign(new Error('Chưa đăng nhập'), { chuaVao: true });
   const nguoi = chu, tu = nam - 1 + '-01-01', den = nam + 1 + '-01-01';
-  const trong = (t, cot, a = tu, b = den) => fs.query(trangCua(nguoi.kho, t), fs.where(cot, '>=', a), fs.where(cot, '<', b));
+  const trong = (t, cot) => fs.query(trangCua(nguoi.kho, t), fs.where(cot, '>=', tu), fs.where(cot, '<', den));
   const hoi = {
     CongViec: [fs.query(trangCua(nguoi.kho, 'CongViec'), fs.where('TrangThai', 'not-in', ['Xong', 'Hủy'])), trong('CongViec', 'HanChot'), trong('CongViec', 'NgayXong')], // việc đang mở: để bấm Xong là báo cáo đếm ngay
-    TaiChinh: [trong('TaiChinh', 'Thang', tu.slice(0, 7), den.slice(0, 7))],
     SucKhoe: [trong('SucKhoe', 'Ngay')], NhatKyNgay: [trong('NhatKyNgay', 'Ngay')], NhatKy: [trong('NhatKy', 'ThoiGian')]
   };
   try {

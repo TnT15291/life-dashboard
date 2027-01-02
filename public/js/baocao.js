@@ -47,6 +47,19 @@ function motKy(trang, nam, moc) {
   };
 }
 
+/** Cộng dồn thu chi đến hết tháng den (yyyy-MM). nam: từng tháng của năm đó; tatCa: từng năm, từ dòng đầu tiên đã ghi.
+ *  Mỗi dòng có khoa, thu, chi, conLai của riêng kỳ đó và don là cộng dồn tới hết kỳ đó. */
+export function congDonTien(rows = [], nam, den) {
+  const ds = rows.filter((r) => r.Thang && r.Thang <= den), dau = ds.map((r) => r.Thang).sort()[0] || '';
+  const gom = (ds, dai) => {
+    const m = new Map();
+    ds.forEach((r) => { const k = r.Thang.slice(0, dai), g = m.get(k) || { khoa: k, thu: 0, chi: 0 }; if (r.Loai === 'Thu') g.thu += so(r.SoTien); if (r.Loai === 'Chi') g.chi += so(r.SoTien); m.set(k, g); });
+    let don = 0;
+    return [...m.values()].sort((a, b) => a.khoa.localeCompare(b.khoa)).map((g) => ({ ...g, conLai: g.thu - g.chi, don: don += g.thu - g.chi }));
+  };
+  return { dau, nam: gom(ds.filter((r) => r.Thang.startsWith(nam + '-')), 7), tatCa: gom(ds, 4) };
+}
+
 // [phần, [[nguồn, khóa, tên, kiểu, tốt]]]. tốt: 1 là tăng thì tốt, -1 là giảm thì tốt, 0 là không khen chê.
 const MAT = [
   ['Công việc', [['viec', 'xong', 'Việc đã xong', 'so', 1], ['viec', 'dungHan', 'Đúng hạn', 'phanTram', 1], ['hoan', 'lan', 'Lần hoãn', 'so', -1]]],
@@ -80,7 +93,7 @@ export function xuLyNam(trang, nam, luc) {
     .map((ten) => ({ ten, nay: nay.tien.nhomChi[ten] || 0, truoc: truoc.tien.nhomChi[ten] || 0 }))
     .sort((a, b) => (a.ten === 'Khác') - (b.ten === 'Khác') || b.nay - a.nay || b.truoc - a.truoc);
   const co = (k) => Object.values(k).some((p) => p.tu);
-  return { nam, dangChay, den: moc(nam).slice(0, 10), mat, nhomChi, hon, kem, coNay: co(nay), coTruoc: co(truoc) };
+  return { nam, dangChay, den: moc(nam).slice(0, 10), congDon: congDonTien(trang.TaiChinh, nam, luc.slice(0, 7)), mat, nhomChi, hon, kem, coNay: co(nay), coTruoc: co(truoc) };
 }
 
 /* ---------- Vẽ ---------- */
@@ -106,8 +119,17 @@ export function veBaoCao(kq, namNay, doi) {
     return h('section', {}, h('h2', {}, m.ten), chung ? h('p', { class: 'mo' }, chung + '. So chỉ để tham khảo.') : '',
       h('ul', { class: 'ds' }, m.dong.map((d) => h('li', { class: 'viec' },
         h('div', { class: 'than' }, h('span', { class: 'ten' }, d.ten), h('span', { class: 'mo' }, soSanh(d, cu) + (d.ghiTu && d.ghiTu !== chung ? '. ' + d.ghiTu : ''))),
-        h('b', { class: 'cuoi-dong' + (d.kieu === 'tien' && d.nay < 0 ? ' cam' : '') }, d.nay === null ? 'Chưa ghi' : HIEN[d.kieu](d.nay))))));
+        h('b', { class: 'cuoi-dong' + (d.kieu === 'tien' && d.nay < 0 ? ' am' : '') }, d.nay === null ? 'Chưa ghi' : HIEN[d.kieu](d.nay))))));
   };
+  // Bảng cộng dồn: mỗi kỳ một dòng, dòng cuối là tổng dư hay thiếu.
+  const dongTien = (ten, phu, n) => h('li', { class: 'viec' }, h('div', { class: 'than' }, h('span', { class: 'ten' }, ten), h('span', { class: 'mo' }, phu)), h('b', { class: 'cuoi-dong' + (n < 0 ? ' am' : '') }, tien(n)));
+  const bangTien = (ten, ds, tenKy, tenTong) => {
+    if (!ds.length) return '';
+    const t = ds.at(-1).don, thuChi = (g) => 'Thu ' + tien(g.thu) + ', chi ' + tien(g.chi);
+    return h('section', {}, h('h2', {}, ten), h('ul', { class: 'ds' }, ds.map((g, i) => dongTien(tenKy(g.khoa), thuChi(g) + (i ? '. Cộng dồn ' + tien(g.don) : ''), g.conLai)),
+      dongTien(tenTong + (t < 0 ? ': thiếu' : ': dư'), thuChi({ thu: tong(ds, 'thu'), chi: tong(ds, 'chi') }), t)));
+  };
+  const cd = kq.congDon, thang = (s) => 'Tháng ' + Number(s.slice(5)) + '/' + s.slice(0, 4);
   const lon = Math.max(1, ...kq.nhomChi.flatMap((g) => [g.nay, g.truoc]));
   const thanh = (n, lop) => h('span', { class: 'thanh' + lop, 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(n > 0 ? 2 : 0, n / lon * 100) + '%' }));
   return [
@@ -116,6 +138,7 @@ export function veBaoCao(kq, namNay, doi) {
       h('p', {}, kq.dangChay ? 'Tính đến ' + ngayNgan(kq.den) + ', so với cùng kỳ ' + cu + '. Tiền so trọn tháng.' : 'Cả năm, so với cả năm ' + cu + '.'),
       kq.hon.length || kq.kem.length ? [cau('Tốt hơn', kq.hon), cau('Kém hơn', kq.kem)]
         : h('p', { class: 'to' }, !kq.coNay ? 'Năm này chưa ghi gì.' : !kq.coTruoc ? 'Năm ' + cu + ' chưa ghi gì, nên chưa có gì để so.' : 'Chưa đủ dữ liệu để nói tốt hơn hay kém hơn.')),
+    cd.tatCa.length ? h('div', { class: 'hai-cot' }, bangTien('Tiền từng tháng năm ' + kq.nam, cd.nam, thang, 'Cả năm ' + kq.nam), bangTien('Tiền tất cả đã ghi', cd.tatCa, (k) => 'Năm ' + k, 'Từ ' + thang(cd.dau).toLowerCase())) : '',
     kq.coNay || kq.coTruoc ? h('div', { class: 'hai-cot' }, kq.mat.map(phan),
       kq.nhomChi.length ? h('section', {}, h('h2', {}, 'Chi theo nhóm'), h('ul', { class: 'ds' }, kq.nhomChi.map((g) => h('li', { class: 'so-nhom' },
         h('span', { class: 'dong-dau' }, h('b', {}, g.ten), h('b', {}, tien(g.nay))), thanh(g.nay, ''), thanh(g.truoc, ' cu'), h('span', { class: 'mo' }, cu + ': ' + tien(g.truoc)))))) : '') : ''

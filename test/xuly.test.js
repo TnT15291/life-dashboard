@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as x from '../public/js/xuly.js';
 import { CACH_AP_DUNG, apDungLenh, khopDong, dongNhatKy, lanSau, chuanViec } from '../public/js/lenh.js';
 
-import { xuLyNam } from '../public/js/baocao.js';
+import { xuLyNam, congDonTien } from '../public/js/baocao.js';
 
 const cd = x.docCaiDat([{ Ten: 'SoNgayBaoDo', GiaTri: 3 }]);
 
@@ -46,6 +46,17 @@ test('tiền, thứ hai, qua năm', () => {
   assert.deepEqual(k.chi.map((g) => g.ten), ['B', 'A', 'Khác']);
   assert.equal(x.thuHai('2026-12-20'), '2026-12-14');
   assert.equal(x.congNgay('2026-12-31', 1), '2027-01-01');
+});
+test('tiền: mỗi tháng tính riêng, báo cáo cộng dồn theo năm và tất cả đã ghi', () => {
+  const d = (Thang, Loai, SoTien) => ({ Thang, Loai, Nhom: 'A', SoTien });
+  const rows = [d('2027-01', 'Chi', 20), d('2026-11', 'Thu', 100), d('2026-12', 'Thu', 50), d('2026-12', 'Chi', 180), d('2027-03', 'Chi', 999)];
+  assert.equal(x.xuLyTaiChinh(rows, '2027-01').conLai, -20, 'không lấy tiền tháng trước');
+  const gon = (ds) => ds.map((g) => [g.khoa, g.conLai, g.don]), c = congDonTien(rows, 2026, '2027-01');
+  assert.deepEqual(gon(c.nam), [['2026-11', 100, 100], ['2026-12', -130, -30]]);
+  assert.deepEqual(gon(c.tatCa), [['2026', -30, -30], ['2027', -20, -50]], 'chưa tới tháng 3 thì chưa tính');
+  assert.equal(c.dau, '2026-11');
+  assert.deepEqual(gon(congDonTien(rows, 2027, '2027-01').nam), [['2027-01', -20, -20]], 'sang năm đếm lại từ 0');
+  assert.deepEqual(congDonTien(undefined, 2027, '2027-01'), { dau: '', nam: [], tatCa: [] });
 });
 test('gợi ý nhóm thu chi luôn có Giải trí, chi tiết theo nhóm', () => {
   const rows = [{ Loai: 'Chi', Nhom: 'Khác' }, { Loai: 'Thu', Nhom: 'Lương' }, { Loai: 'Chi', Nhom: 'Giải trí', ChiTiet: 'Karaoke' }, { Loai: 'Chi', Nhom: 'Khác' }];

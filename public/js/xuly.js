@@ -107,6 +107,7 @@ export function xuLyYTuong(rows = [], cd) {
 }
 
 const khacCuoi = (a, b) => (a === 'Khác') - (b === 'Khác'); // nhóm Khác luôn đứng cuối, dù nhiều tiền hay hay dùng
+/** Thu chi của riêng một tháng, không dính tiền thừa tháng trước. Cộng dồn nhiều tháng nằm ở báo cáo (baocao.js). */
 export function xuLyTaiChinh(rows = [], thang) {
   const cua = rows.filter((r) => r.Thang === thang);
   const gom = (loai) => {

@@ -5,6 +5,7 @@ import { ghi, coDong, aiDangDung, layHaiNam, docHaiNam } from './api.js';
 import { icon } from './icon.js';
 import { h, homNay, tenThu, thuNgan, ngayNgan, tien, soVN, hanDoc, thongBao, moHop, hoiLai, bieuMau, hopHoan, BIEU_MAU } from './ui.js';
 
+// thangXem trống là theo tháng hiện tại. Không ghi tháng này vào đó, vì app nằm nền qua đầu tháng sẽ kẹt ở tháng cũ.
 let locNgay = null, thangXem = null, veLai = () => {};
 export const datVeLai = (f) => { veLai = f; };
 
@@ -47,7 +48,7 @@ export function hopThem(dl, trangDau) {
   const nay = homNay();
   const san = {
     CongViec: { HanChot: locNgay && locNgay !== 'tre' ? locNgay : nay, TrangThai: 'Chưa làm' },
-    TaiChinh: { Thang: thangXem || nay.slice(0, 7), Loai: 'Chi' }, SucKhoe: { Ngay: nay }, ThanhQua: { Tuan: x.thuHai(nay) },
+    TaiChinh: { Thang: (trangDau === 'TaiChinh' && thangXem) || nay.slice(0, 7), Loai: 'Chi' }, SucKhoe: { Ngay: nay }, ThanhQua: { Tuan: x.thuHai(nay) },
     NhatKyNgay: { Ngay: nay, Gio: x.raNgayGio(new Date()).slice(11) }
   };
   moHop('Thêm mới', (dong) => {
@@ -163,7 +164,7 @@ function manHomNay(dl, cd) {
     sap.length ? daiVuot('sap', hn.tre ? 'Trễ hạn và sắp tới' : 'Sắp tới', '', sap.map(theNgay)) : '',
     xa.length ? h('section', {}, h('div', { class: 'dau-nhom' }, h('h2', {}, 'Chưa đến hạn'), xa.length > 5 && h('a', { href: '#viec', class: 'nut-chu', onclick: () => { locNgay = null; } }, 'Xem cả ' + xa.length + ' việc')),
       ds(xa.slice(0, 5).map((d) => dongViec(dl, d, nay, true)))) : '',
-    nhom('Tiền tháng này', o('#tien', 'the-tien', [h('span', {}, tc.conLai < 0 ? 'Chi vượt thu' : 'Còn lại'), h('b', { class: 'so-vua' + (tc.conLai < 0 ? ' cam' : '') }, tien(Math.abs(tc.conLai))),
+    nhom('Tiền tháng này', o('#tien', 'the-tien', [h('span', {}, tc.conLai < 0 ? 'Chi vượt thu' : 'Còn lại'), h('b', { class: 'so-vua' + (tc.conLai < 0 ? ' am' : '') }, tien(tc.conLai)),
       h('span', { class: 'thu-chi' }, [['Tổng thu', tc.tongThu], ['Tổng chi', tc.tongChi]].map(([ten, so]) => h('span', {}, h('span', { class: 'mo' }, ten), h('b', {}, tien(so)))))], () => { thangXem = null; })),
     h('div', { class: 'bento' },
       o('#suckhoe', 'sk', [bieuDoCot(sk.ngay.map((n) => ({ so: n.phut, nhan: thuNgan(n.ngay), ghi: '' })), 6, 'Số phút tập 7 ngày qua'), h('span', {}, soVN(sk.phut) + ' phút tập trong 7 ngày')]),
@@ -250,9 +251,8 @@ function manYTuong(dl, cd) {
 
 function manTien(dl) {
   const thangNay = homNay().slice(0, 7);
-  thangXem ||= thangNay;
-  const kq = x.xuLyTaiChinh(dl.trang.TaiChinh, thangXem), [y, m] = thangXem.split('-').map(Number);
-  const doi = (k) => { thangXem = x.raNgay(new Date(y, m - 1 + k, 1)).slice(0, 7); veLai(); };
+  const thang = thangXem || thangNay, kq = x.xuLyTaiChinh(dl.trang.TaiChinh, thang), [y, m] = thang.split('-').map(Number);
+  const doi = (k) => { const t = x.raNgay(new Date(y, m - 1 + k, 1)).slice(0, 7); thangXem = t === thangNay ? null : t; veLai(); };
   const muc = (g, ten, tong) => h('details', { class: 'khoan', 'data-d': ten + g.ten },
     h('summary', {}, h('span', { class: 'dong-dau' }, h('span', {}, g.ten), h('b', {}, tien(g.tong))), thanhNgang(g.tong / tong), h('span', { class: 'mo' }, Math.round(g.tong / tong * 100) + '%')),
     h('ul', {}, g.ds.map((d) => h('li', {}, than(d, () => hopSua(dl, 'TaiChinh', d), h('span', {}, d.ChiTiet || d.GhiChu || g.ten), h('span', {}, tien(d.SoTien)))))));
@@ -260,8 +260,8 @@ function manTien(dl) {
   const am = kq.conLai < 0;
   return [
     h('div', { class: 'o chinh tien-thang' },
-      h('div', { class: 'chon-thang' }, h('button', { type: 'button', 'aria-label': 'Tháng trước', 'data-k': 'tt', onclick: () => doi(-1) }, icon('caret-left')), h('b', {}, 'Tháng ' + m + '/' + y), h('button', { type: 'button', 'aria-label': 'Tháng sau', 'data-k': 'ts', disabled: thangXem >= thangNay, onclick: () => doi(1) }, icon('caret-right'))),
-      h('p', {}, am ? 'Chi vượt thu' : 'Còn lại'), h('p', { class: 'so-lon' }, tien(Math.abs(kq.conLai))),
+      h('div', { class: 'chon-thang' }, h('button', { type: 'button', 'aria-label': 'Tháng trước', 'data-k': 'tt', onclick: () => doi(-1) }, icon('caret-left')), h('b', {}, 'Tháng ' + m + '/' + y), h('button', { type: 'button', 'aria-label': 'Tháng sau', 'data-k': 'ts', disabled: thang >= thangNay, onclick: () => doi(1) }, icon('caret-right'))),
+      h('p', {}, am ? 'Chi vượt thu' : 'Còn lại'), h('p', { class: 'so-lon' + (am ? ' am' : '') }, tien(kq.conLai)),
       kq.tongThu ? [thanhNgang(kq.tongChi / kq.tongThu), h('p', {}, 'Đã chi ' + Math.round(kq.tongChi / kq.tongThu * 100) + '% của ' + tien(kq.tongThu))] : ''),
     kq.thu.length || kq.chi.length ? h('div', { class: 'hai-cot' }, phan('Chi', kq.chi, kq.tongChi), phan('Thu', kq.thu, kq.tongThu)) : trong('Tháng này chưa ghi khoản nào. Bấm “Thêm” để ghi.')
   ];
@@ -334,7 +334,7 @@ function manBaoCao(dl) {
   namXem ||= nay.slice(5, 7) === '01' ? namNay - 1 : namNay; // tháng 1 là lúc nhìn lại năm vừa qua
   const co = layHaiNam(namXem);
   if ((!co || Date.now() - co.luc > 18e5) && !dangTaiNam && !loiNam) taiNam(namXem);
-  if (co && baoCao) return baoCao.veBaoCao(baoCao.xuLyNam({ ...co.trang, YTuong: dl.trang.YTuong, ThanhQua: dl.trang.ThanhQua }, namXem, x.raNgayGio(new Date())), namNay, (n) => { namXem += n; loiNam = ''; veLai(); });
+  if (co && baoCao) return baoCao.veBaoCao(baoCao.xuLyNam({ ...co.trang, TaiChinh: dl.trang.TaiChinh, YTuong: dl.trang.YTuong, ThanhQua: dl.trang.ThanhQua }, namXem, x.raNgayGio(new Date())), namNay, (n) => { namXem += n; loiNam = ''; veLai(); });
   return loiNam ? [h('p', { class: 'trong', role: 'alert' }, loiNam), h('div', {}, h('button', { type: 'button', class: 'nut-chinh', onclick: () => { loiNam = ''; veLai(); } }, 'Thử lại'))]
     : [h('p', { class: 'mo', role: 'status' }, 'Đang lấy số liệu năm ' + namXem + ' và ' + (namXem - 1))];
 }
